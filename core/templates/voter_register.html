@@ -650,6 +650,13 @@
               >
                 Capture
               </button>
+              <button
+                type="button"
+                class="btn btn-secondary"
+                id="laptopCameraBtn"
+              >
+                Switch to System Camera
+              </button>
               <button type="button" class="btn btn-secondary" id="resetBtn">
                 Reset
               </button>
@@ -705,127 +712,246 @@
 
     <script>
       const faceEngineReady = {{ face_engine_ready|yesno:"true,false" }};
-      let video = document.getElementById("webcam");
-      let canvas = document.createElement("canvas");
-      let captureBtn = document.getElementById("manualCaptureBtn");
-      let resetBtn = document.getElementById("resetBtn");
-      let submitBtn = document.getElementById("submitBtn");
-      let manualCaptureBtn = document.getElementById("manualCaptureBtn");
-      let previewImg = document.getElementById("preview");
-      let fullNameInput = document.getElementById("full_name");
-      let ageInput = document.getElementById("age");
-      let aadharInput = document.getElementById("aadhar_number");
-      let phoneInput = document.getElementById("phone");
-      let loading = document.getElementById("loading");
-      let autoCaptureStatus = document.getElementById("autoCaptureStatus");
-      let captureHints = document.getElementById("captureHints");
+      const video = document.getElementById("webcam");
+      const canvas = document.createElement("canvas");
+      const captureBtn = document.getElementById("manualCaptureBtn");
+      const resetBtn = document.getElementById("resetBtn");
+      const submitBtn = document.getElementById("submitBtn");
+      const laptopCameraBtn = document.getElementById("laptopCameraBtn");
+      const previewImg = document.getElementById("preview");
+      const fullNameInput = document.getElementById("full_name");
+      const ageInput = document.getElementById("age");
+      const aadharInput = document.getElementById("aadhar_number");
+      const phoneInput = document.getElementById("phone");
+      const loading = document.getElementById("loading");
+      const autoCaptureStatus = document.getElementById("autoCaptureStatus");
+      const captureHints = document.getElementById("captureHints");
+      const csrfTokenInput = document.querySelector("[name=csrfmiddlewaretoken]");
+
+      canvas.style.display = "none";
+      document.body.appendChild(canvas);
+
       let capturedImageData = null;
+      let cameraStream = null;
+      let autoCaptureRunning = false;
+      let autoCaptureBusy = false;
+      let faceDetector = null;
+      let autoCaptureTimer = null;
+      let cameraReadyAtMs = 0;
+      let clearFrameStreak = 0;
 
-      if (!faceEngineReady) {
-        autoCaptureStatus.className = "capture-state error";
-        autoCaptureStatus.querySelector("span:last-child").textContent = "Face engine is unavailable on this server. Manual capture is required.";
-        captureHints.innerHTML = "<div>Face detection is disabled on this server.</div><div>Click 'Capture' to capture an image for registration.</div>";
-      }
+      const AUTO_CAPTURE_WARMUP_MS = 2200;
+      const AUTO_CAPTURE_REQUIRED_CLEAR_FRAMES = 2;
 
-      if (captureBtn) {
-        captureBtn.style.display = "inline-block";
-      }
-
-      async function initFaceApi() {
-        if (!window.faceapi) {
-          return false;
-        }
-
-        if (!faceApiLoadPromise) {
-          faceApiLoadPromise = Promise.all([
-            faceapi.nets.tinyFaceDetector.loadFromUri(FACE_API_MODEL_URL),
-          ]);
-        }
-
-        try {
-          await faceApiLoadPromise;
-          faceApiReady = true;
-          return true;
-        } catch (err) {
-          faceApiReady = false;
-          return false;
-        }
-      }
-
-      async function initFaceDetector() {
-        const faceApiAvailable = await initFaceApi();
-
-        if (faceApiAvailable) {
-          detectionMode = "faceapi";
-          updateState("warn", "Automatic capture is ready. Hold your face inside the frame.");
-          captureHints.innerHTML = "<div>The system will capture automatically when your face is centered.</div><div>Keep still until the status turns green.</div>";
-          return;
-        }
-
-        if (!("FaceDetector" in window)) {
-          autoCaptureStatus.className = "capture-state error";
-          autoCaptureStatus.querySelector("span:last-child").textContent = "Auto capture is not supported in this browser.";
-          captureHints.innerHTML = "<div>Use a Chromium-based browser with FaceDetector support or allow face-api.js models to load.</div><div>The frame box will still guide positioning.</div>";
-          if (manualCaptureBtn) {
-            manualCaptureBtn.style.display = "inline-block";
+      function getCookie(name) {
+        let cookieValue = null;
+        if (document.cookie && document.cookie !== "") {
+          const cookies = document.cookie.split(";");
+          for (let i = 0; i < cookies.length; i += 1) {
+            const cookie = cookies[i].trim();
+            if (cookie.substring(0, name.length + 1) === name + "=") {
+              cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+              break;
+            }
           }
-          return;
         }
-
-        try {
-          detectionMode = "facedetector";
-          faceDetector = new FaceDetector({ fastMode: true, maxDetectedFaces: 1 });
-          updateState("warn", "Automatic capture is ready. Hold your face inside the frame.");
-          captureHints.innerHTML = "<div>The system will capture automatically when your face is centered.</div><div>Keep still until the status turns green.</div>";
-        } catch (err) {
-          faceDetector = null;
-          autoCaptureStatus.className = "capture-state error";
-          autoCaptureStatus.querySelector("span:last-child").textContent = "Auto capture could not be initialized.";
-          captureHints.innerHTML = "<div>Restart the camera or refresh the page.</div><div>If the problem remains, check browser permissions.</div>";
-        }
+        return cookieValue;
       }
 
-      // Initialize webcam
-      async function initWebcam() {
-        try {
-          const stream = await navigator.mediaDevices.getUserMedia({
-            video: { facingMode: "user" },
+      function updateStatus(mode, message) {
+        autoCaptureStatus.className = `capture-state ${mode}`;
+        autoCaptureStatus.querySelector("span:last-child").textContent = message;
+      }
+
+      async function acquirePreferredCamera(preferDroidCam = true) {
+        const permissionStream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
+        permissionStream.getTracks().forEach((track) => track.stop());
+
+        if (preferDroidCam) {
+          const devices = await navigator.mediaDevices.enumerateDevices();
+          const droidCam = devices.find((device) => {
+            const label = (device.label || "").toLowerCase();
+            return device.kind === "videoinput" && (label.includes("droidcam") || label.includes("droid cam"));
           });
-          video.srcObject = stream;
-          video.onloadedmetadata = function () {
-            video.play();
-          };
-        } catch (err) {
-          alert("Unable to access webcam: " + err);
+
+          if (!droidCam) {
+            throw new Error("DroidCam not detected");
+          }
+
+          return navigator.mediaDevices.getUserMedia({
+            video: {
+              deviceId: { exact: droidCam.deviceId },
+              width: { ideal: 1280 },
+              height: { ideal: 720 },
+            },
+            audio: false,
+          });
         }
-      }
 
-      function captureCurrentFrame() {
-        canvas.width = video.videoWidth;
-        canvas.height = video.videoHeight;
-        const ctx = canvas.getContext("2d");
-        ctx.save();
-        ctx.scale(-1, 1);
-        ctx.drawImage(video, -canvas.width, 0);
-        ctx.restore();
-
-        capturedImageData = canvas.toDataURL("image/png");
-        previewImg.src = capturedImageData;
-        previewImg.style.display = "block";
-
-        autoCaptureStatus.className = "capture-state ready";
-        autoCaptureStatus.querySelector("span:last-child").textContent = "Image captured. You can now submit the voter registration.";
-        captureHints.innerHTML = "<div>Image captured successfully.</div><div>Click 'Register Voter' to complete registration.</div>";
-      }
-
-      // Manual capture button handler
-      if (captureBtn) {
-        captureBtn.addEventListener("click", function () {
-          captureCurrentFrame();
+        return navigator.mediaDevices.getUserMedia({
+          video: {
+            facingMode: { ideal: "user" },
+            width: { ideal: 1280 },
+            height: { ideal: 720 },
+          },
+          audio: false,
         });
       }
 
-      // Reset form
+      async function initCamera(preferDroidCam = true) {
+        try {
+          cameraStream = await acquirePreferredCamera(preferDroidCam);
+          video.srcObject = cameraStream;
+
+          await new Promise((resolve) => {
+            video.onloadedmetadata = () => resolve();
+          });
+
+          await video.play();
+          cameraReadyAtMs = Date.now();
+          clearFrameStreak = 0;
+
+          updateStatus(
+            "warn",
+            preferDroidCam
+              ? "DroidCam is ready. The page will keep checking for a clear frame."
+              : "Laptop camera is ready. The page will keep checking for a clear frame."
+          );
+          captureHints.innerHTML = preferDroidCam
+            ? "<div>Phone camera is preferred when DroidCam is available.</div><div>Hold your face steady while the page keeps checking for a clear frame.</div>"
+            : "<div>Using the system camera instead of DroidCam.</div><div>Hold your face steady while the page keeps checking for a clear frame.</div>";
+          startAutoCapture();
+        } catch (err) {
+          updateStatus("error", "Unable to access a camera for registration.");
+          captureHints.innerHTML = "<div>DroidCam was not found.</div><div>Click 'Switch to System Camera' to continue with the laptop camera.</div>";
+        }
+      }
+
+      function captureFrameData() {
+        const sourceWidth = video.videoWidth || 640;
+        const sourceHeight = video.videoHeight || 480;
+        const targetWidth = 480;
+        const targetHeight = Math.max(1, Math.round((sourceHeight / sourceWidth) * targetWidth));
+        canvas.width = targetWidth;
+        canvas.height = targetHeight;
+
+        const context = canvas.getContext("2d");
+        context.save();
+        context.scale(-1, 1);
+        context.drawImage(video, -canvas.width, 0, canvas.width, canvas.height);
+        context.restore();
+
+        return canvas.toDataURL("image/png");
+      }
+
+      function captureCurrentFrame() {
+        capturedImageData = captureFrameData();
+        previewImg.src = capturedImageData;
+        previewImg.style.display = "block";
+        updateStatus("ready", "Image captured from the selected camera. Review it and register the voter.");
+        captureHints.innerHTML = "<div>Image captured successfully.</div><div>You can submit the registration now.</div>";
+      }
+
+      function startAutoCapture() {
+        if (autoCaptureRunning) {
+          return;
+        }
+
+        autoCaptureRunning = true;
+
+        const tick = async () => {
+          if (capturedImageData || autoCaptureBusy) {
+            return;
+          }
+
+          if (!video.srcObject || video.readyState < 2) {
+            autoCaptureTimer = window.setTimeout(tick, 1000);
+            return;
+          }
+
+          if (Date.now() - cameraReadyAtMs < AUTO_CAPTURE_WARMUP_MS) {
+            updateStatus("warn", "Camera is stabilizing. Hold still for a moment...");
+            autoCaptureTimer = window.setTimeout(tick, 700);
+            return;
+          }
+
+          autoCaptureBusy = true;
+          try {
+            const frameData = captureFrameData();
+            const csrfToken = csrfTokenInput?.value || getCookie("csrftoken") || "";
+
+            const response = await fetch("{% url 'core:voter_register' %}", {
+              method: "POST",
+              headers: {
+                "Content-Type": "application/json",
+                "X-CSRFToken": csrfToken,
+              },
+              body: JSON.stringify({
+                action: "preview_face",
+                image: frameData,
+              }),
+            });
+
+            const data = await response.json();
+
+            if (data.status === "success") {
+              clearFrameStreak += 1;
+
+              if (clearFrameStreak < AUTO_CAPTURE_REQUIRED_CLEAR_FRAMES) {
+                updateStatus("warn", `Face found. Stay still (${clearFrameStreak}/${AUTO_CAPTURE_REQUIRED_CLEAR_FRAMES})...`);
+                autoCaptureTimer = window.setTimeout(tick, 950);
+                return;
+              }
+
+              capturedImageData = frameData;
+              previewImg.src = capturedImageData;
+              previewImg.style.display = "block";
+              updateStatus("ready", "Clear face detected from DroidCam. You can register now.");
+              captureHints.innerHTML = "<div>Clear face detected successfully.</div><div>Click 'Register Voter' to complete registration.</div>";
+              return;
+            }
+
+            clearFrameStreak = 0;
+            updateStatus("warn", data.message || "Hold steady. The system is still looking for a clear face.");
+            autoCaptureTimer = window.setTimeout(tick, 1250);
+          } catch (err) {
+            clearFrameStreak = 0;
+            updateStatus("warn", "Keep the camera on. Retrying capture now.");
+            autoCaptureTimer = window.setTimeout(tick, 1200);
+            return;
+          } finally {
+            autoCaptureBusy = false;
+          }
+        };
+
+        autoCaptureTimer = window.setTimeout(tick, 1000);
+      }
+
+      if (captureBtn) {
+        captureBtn.addEventListener("click", () => {
+          if (!capturedImageData) {
+            captureCurrentFrame();
+          }
+        });
+      }
+
+      if (laptopCameraBtn) {
+        laptopCameraBtn.addEventListener("click", async () => {
+          if (cameraStream) {
+            cameraStream.getTracks().forEach((track) => track.stop());
+            cameraStream = null;
+          }
+
+          if (autoCaptureTimer) {
+            window.clearTimeout(autoCaptureTimer);
+          }
+
+          autoCaptureRunning = false;
+          updateStatus("warn", "Starting the laptop camera...");
+          await initCamera(false);
+        });
+      }
+
       resetBtn.addEventListener("click", function () {
         capturedImageData = null;
         previewImg.style.display = "none";
@@ -833,18 +959,23 @@
         ageInput.value = "";
         aadharInput.value = "";
         phoneInput.value = "";
-        autoCaptureStatus.className = "capture-state warn";
-        autoCaptureStatus.querySelector("span:last-child").textContent = "Ready to capture. Click 'Capture' button to capture your face.";
-        captureHints.innerHTML = "<div>Keep your face inside the box.</div><div>Click 'Capture' to take a photo.</div>";
+        clearFrameStreak = 0;
+        cameraReadyAtMs = Date.now();
+        updateStatus("warn", "DroidCam is ready. The page will keep checking for a clear frame again.");
+        captureHints.innerHTML = "<div>Keep your face inside the frame.</div><div>The page will retry until a clear frame is found.</div>";
+
+        if (autoCaptureTimer) {
+          window.clearTimeout(autoCaptureTimer);
+        }
+        autoCaptureRunning = false;
+        startAutoCapture();
       });
 
-      // Submit registration
       submitBtn.addEventListener("click", async function () {
-        let fullName = fullNameInput.value.trim();
-        let age = ageInput.value.trim();
-        let aadharNumber = aadharInput.value.trim();
-        let phone = phoneInput.value.trim();
-
+        const fullName = fullNameInput.value.trim();
+        const age = ageInput.value.trim();
+        const aadharNumber = aadharInput.value.trim();
+        const phone = phoneInput.value.trim();
         const normalizedAadhar = aadharNumber.replace(/\D/g, "");
 
         if (!fullName || !age || !aadharNumber || !phone) {
@@ -863,7 +994,7 @@
         }
 
         if (faceEngineReady && !capturedImageData) {
-          alert("Please capture a face image");
+          alert("Please wait for the automatic capture or click Capture now.");
           return;
         }
 
@@ -871,8 +1002,7 @@
         submitBtn.disabled = true;
 
         try {
-          // Get CSRF token
-          const csrfToken = document.querySelector("[name=csrfmiddlewaretoken]")?.value || "";
+          const csrfToken = csrfTokenInput?.value || getCookie("csrftoken") || "";
 
           const response = await fetch("{% url 'core:voter_register' %}", {
             method: "POST",
@@ -883,9 +1013,9 @@
             body: JSON.stringify({
               action: "capture_face",
               full_name: fullName,
-              age: age,
+              age,
               aadhar_number: normalizedAadhar,
-              phone: phone,
+              phone,
               image: capturedImageData,
             }),
           });
@@ -906,8 +1036,7 @@
         }
       });
 
-      // Start webcam on page load
-      initWebcam();
+      initCamera(true);
     </script>
   </body>
 </html>

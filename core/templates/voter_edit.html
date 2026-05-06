@@ -346,11 +346,7 @@
             style="margin: 0"
           >
             {% csrf_token %}
-            <input
-              type="hidden"
-              name="next"
-              value="{% url 'core:voter_management' %}"
-            />
+            <input type="hidden" name="next" value="{% url back_target %}" />
             <button type="submit" class="btn-danger">Delete Voter</button>
           </form>
         </div>

@@ -213,11 +213,13 @@
             H:i" }}
           </div>
 
-          {% if can_delete_voter %}
+          {% if can_edit_voter or can_delete_voter %}
           <div class="action-row">
+            {% if can_edit_voter %}
             <a href="{% url 'core:voter_edit' voter.id %}" class="btn-link"
               >Edit Voter</a
             >
+            {% endif %} {% if can_delete_voter %}
             <form
               method="post"
               action="{% url 'core:voter_delete' voter.id %}"
@@ -225,13 +227,10 @@
               style="margin: 0"
             >
               {% csrf_token %}
-              <input
-                type="hidden"
-                name="next"
-                value="{% url 'core:voter_management' %}"
-              />
+              <input type="hidden" name="next" value="{% url back_target %}" />
               <button type="submit" class="btn-danger">Delete Voter</button>
             </form>
+            {% endif %}
           </div>
           {% endif %}
         </div>

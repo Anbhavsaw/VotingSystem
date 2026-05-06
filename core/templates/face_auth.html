@@ -1,250 +1,426 @@
 <!doctype html>
 <html lang="en">
-    <head>
-        <meta charset="UTF-8" />
-        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-        <title>Face Verification</title>
-        <style>
-            body {
-                margin: 0;
-                font-family: Segoe UI, Tahoma, Geneva, Verdana, sans-serif;
-                background: #f5f7fb;
-            }
-            .wrap {
-                max-width: 900px;
-                margin: 24px auto;
-                background: #fff;
-                border-radius: 12px;
-                box-shadow: 0 4px 16px rgba(0, 0, 0, 0.08);
-                padding: 24px;
-            }
-            h2 {
-                margin: 0 0 8px 0;
-            }
-            .muted {
-                color: #666;
-                margin-bottom: 18px;
-            }
-            .warning {
-                background: #fff4e5;
-                color: #9a4d00;
-                border-left: 4px solid #ff9800;
-                padding: 10px 12px;
-                border-radius: 6px;
-                margin-bottom: 16px;
-            }
-            .grid {
-                display: grid;
-                gap: 14px;
-            }
-            label {
-                font-weight: 600;
-                display: block;
-                margin-bottom: 6px;
-            }
-            input {
-                width: 100%;
-                padding: 10px;
-                border: 1px solid #cfd6e4;
-                border-radius: 8px;
-            }
-            video {
-                width: 100%;
-                border-radius: 10px;
-                background: #000;
-            }
-            .btn {
-                border: 0;
-                border-radius: 8px;
-                background: #2f5dd7;
-                color: #fff;
-                padding: 11px 16px;
-                font-weight: 600;
-                cursor: pointer;
-            }
-            .btn:disabled {
-                opacity: 0.65;
-                cursor: not-allowed;
-            }
-            .row {
-                display: grid;
-                grid-template-columns: 1fr 1fr;
-                gap: 14px;
-            }
-
-            .topbar {
-                display: flex;
-                justify-content: space-between;
-                align-items: center;
-                margin-bottom: 18px;
-                gap: 12px;
-            }
-
-            .back-link {
-                color: #2f5dd7;
-                text-decoration: none;
-                font-weight: 600;
-            }
-
-            .back-link:hover {
-                text-decoration: underline;
-            }
-            @media (max-width: 768px) {
-                .row {
-                    grid-template-columns: 1fr;
-                }
-
-                .topbar {
-                    flex-direction: column;
-                    align-items: flex-start;
-                }
-            }
-        </style>
-    </head>
-    <body>
-        <div class="wrap">
-            <div class="topbar">
-                <div>
-                    <h2>Step 1: Voter Verification</h2>
-                    <p class="muted">Select voter by Aadhaar or phone, then scan face to continue.</p>
-                    <p class="muted" style="margin-top: -8px;">Current area scope: <strong>{{ assigned_area_label }}</strong></p>
-                </div>
-                <a href="{% url 'core:supervisor_home' %}" class="back-link">← Back to Supervisor Home</a>
-            </div>
-
-            {% if not face_engine_ready %}
-            <div class="warning">
-                Face engine unavailable. You can still continue with fallback mode for now.
-            </div>
-            {% endif %}
-
-            <div class="grid">
-                <div class="row">
-                    <div>
-                        <label for="aadhar_number">Aadhaar Number</label>
-                        <input id="aadhar_number" list="aadhar-list" placeholder="Enter 12-digit Aadhaar" />
-                        <datalist id="aadhar-list">
-                            {% for voter in voters %}
-                            <option value="{{ voter.aadhar_number }}">{{ voter.full_name }}</option>
-                            {% endfor %}
-                        </datalist>
-                    </div>
-                    <div>
-                        <label for="phone_number">Phone Number</label>
-                        <input id="phone_number" list="phone-list" placeholder="Enter phone number" />
-                        <datalist id="phone-list">
-                            {% for voter in voters %}
-                            <option value="{{ voter.phone_number }}">{{ voter.full_name }}</option>
-                            {% endfor %}
-                        </datalist>
-                    </div>
-                </div>
-<div style="position: relative; width: 500px; height: 400px;">
-<video id="video" autoplay muted playsinline 
-style="
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-    position: absolute;
-    top: 0;
-    left: 0;
-    z-index: 1;
-    transform: scaleX(-1);
-"></video>
- <!-- Overlay frame -->
-    <div style="
-        position: absolute;
-        top: 0;
-        left: 0;
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Face Verification</title>
+    <style>
+      body {
+        margin: 0;
+        font-family:
+          Segoe UI,
+          Tahoma,
+          Geneva,
+          Verdana,
+          sans-serif;
+        background: #f5f7fb;
+      }
+      .wrap {
+        max-width: 900px;
+        margin: 24px auto;
+        background: #fff;
+        border-radius: 12px;
+        box-shadow: 0 4px 16px rgba(0, 0, 0, 0.08);
+        padding: 24px;
+      }
+      h2 {
+        margin: 0 0 8px 0;
+      }
+      .muted {
+        color: #666;
+        margin-bottom: 18px;
+      }
+      .warning {
+        background: #fff4e5;
+        color: #9a4d00;
+        border-left: 4px solid #ff9800;
+        padding: 10px 12px;
+        border-radius: 6px;
+        margin-bottom: 16px;
+      }
+      .grid {
+        display: grid;
+        gap: 14px;
+      }
+      label {
+        font-weight: 600;
+        display: block;
+        margin-bottom: 6px;
+      }
+      input {
         width: 100%;
-        height: 100%;
-        border: 4px solid orange;
-        border-radius: 20px;
-        z-index: 2;
-    "></div>
-</div>
-                <button id="capture-btn" class="btn">Start Verification</button>
-            </div>
+        padding: 10px;
+        border: 1px solid #cfd6e4;
+        border-radius: 8px;
+      }
+      video {
+        width: 100%;
+        border-radius: 10px;
+        background: #000;
+      }
+      .btn {
+        border: 0;
+        border-radius: 8px;
+        background: #2f5dd7;
+        color: #fff;
+        padding: 11px 16px;
+        font-weight: 600;
+        cursor: pointer;
+      }
+      .btn:disabled {
+        opacity: 0.65;
+        cursor: not-allowed;
+      }
+      .row {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 14px;
+      }
+
+      .topbar {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 18px;
+        gap: 12px;
+      }
+
+      .back-link {
+        color: #2f5dd7;
+        text-decoration: none;
+        font-weight: 600;
+      }
+
+      .back-link:hover {
+        text-decoration: underline;
+      }
+      @media (max-width: 768px) {
+        .row {
+          grid-template-columns: 1fr;
+        }
+
+        .topbar {
+          flex-direction: column;
+          align-items: flex-start;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+      <div class="topbar">
+        <div>
+          <h2>Step 1: Voter Verification</h2>
+          <p class="muted">
+            Select voter by Aadhaar or phone, then scan face to continue.
+          </p>
+          <p class="muted" style="margin-top: -8px">
+            Current area scope: <strong>{{ assigned_area_label }}</strong>
+          </p>
         </div>
+        <a href="{% url 'core:supervisor_home' %}" class="back-link"
+          >← Back to Supervisor Home</a
+        >
+      </div>
 
-        <script>
-            const faceEngineReady = {{ face_engine_ready|yesno:"true,false" }};
-            const video = document.getElementById('video');
-            const canvas = document.getElementById('canvas');
-            const captureBtn = document.getElementById('capture-btn');
-            const aadharInput = document.getElementById('aadhar_number');
-            const phoneInput = document.getElementById('phone_number');
+      {% if not face_engine_ready %}
+      <div class="warning">
+        Face engine unavailable. You can still continue with fallback mode for
+        now.
+      </div>
+      {% endif %}
 
-            function getCookie(name) {
-                let cookieValue = null;
-                if (document.cookie && document.cookie !== '') {
-                    const cookies = document.cookie.split(';');
-                    for (let i = 0; i < cookies.length; i++) {
-                        const cookie = cookies[i].trim();
-                        if (cookie.substring(0, name.length + 1) === (name + '=')) {
-                            cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
-                            break;
-                        }
-                    }
-                }
-                return cookieValue;
-            }
+      <div class="grid">
+        <div class="row">
+          <div>
+            <label for="aadhar_number">Aadhaar Number</label>
+            <input
+              id="aadhar_number"
+              list="aadhar-list"
+              placeholder="Enter 12-digit Aadhaar"
+            />
+            <datalist id="aadhar-list">
+              {% for voter in voters %}
+              <option value="{{ voter.aadhar_number }}">
+                {{ voter.full_name }}
+              </option>
+              {% endfor %}
+            </datalist>
+          </div>
+          <div>
+            <label for="phone_number">Phone Number</label>
+            <input
+              id="phone_number"
+              list="phone-list"
+              placeholder="Enter phone number"
+            />
+            <datalist id="phone-list">
+              {% for voter in voters %}
+              <option value="{{ voter.phone_number }}">
+                {{ voter.full_name }}
+              </option>
+              {% endfor %}
+            </datalist>
+          </div>
+        </div>
+        <div style="position: relative; width: 500px; height: 400px">
+          <video
+            id="video"
+            autoplay
+            muted
+            playsinline
+            style="
+              width: 100%;
+              height: 100%;
+              object-fit: cover;
+              position: absolute;
+              top: 0;
+              left: 0;
+              z-index: 1;
+              transform: scaleX(-1);
+            "
+          ></video>
+          <!-- Overlay frame -->
+          <div
+            style="
+              position: absolute;
+              top: 0;
+              left: 0;
+              width: 100%;
+              height: 100%;
+              border: 4px solid orange;
+              border-radius: 20px;
+              z-index: 2;
+            "
+          ></div>
+        </div>
+        <canvas id="canvas" style="display: none"></canvas>
+        <div id="capture-status" class="warning" style="display: none"></div>
+        <button id="laptop-camera-btn" class="btn" style="background: #475467">
+          Switch to System Camera
+        </button>
+        <button id="capture-btn" class="btn">Start Verification</button>
+      </div>
+    </div>
 
-            if (faceEngineReady) {
-                navigator.mediaDevices.getUserMedia({ video: true })
-                    .then(stream => { video.srcObject = stream; })
-                    .catch(err => { alert('Unable to access webcam: ' + err); });
-            } else {
-                video.style.display = 'none';
-            }
+    <script>
+      const faceEngineReady = {{ face_engine_ready|yesno:"true,false" }};
+      const video = document.getElementById('video');
+      const canvas = document.getElementById('canvas');
+      const captureBtn = document.getElementById('capture-btn');
+      const laptopCameraBtn = document.getElementById('laptop-camera-btn');
+      const aadharInput = document.getElementById('aadhar_number');
+      const phoneInput = document.getElementById('phone_number');
+      const captureStatus = document.getElementById('capture-status');
 
-            captureBtn.addEventListener('click', async () => {
-                const aadhar = (aadharInput.value || '').trim();
-                const phone = (phoneInput.value || '').trim();
+      let cameraStream = null;
+      let autoVerifyRunning = false;
+      let verifyBusy = false;
+      let verifyTimer = null;
+      let cameraReady = false;
 
-                if (!aadhar && !phone) {
-                    alert('Enter Aadhaar or phone number to identify voter.');
-                    return;
-                }
+      function hasVoterIdentifier() {
+          return Boolean((aadharInput.value || '').trim() || (phoneInput.value || '').trim());
+      }
 
-                captureBtn.disabled = true;
-                try {
-                    let imageData = null;
-                    if (faceEngineReady) {
-                        canvas.width = video.videoWidth || 640;
-                        canvas.height = video.videoHeight || 480;
-                        const context = canvas.getContext('2d');
-                        // Mirror the capture like in registration (scaleX(-1) and shift)
-                        context.scale(-1, 1);
-                        context.drawImage(video, -canvas.width, 0);
-                        imageData = canvas.toDataURL('image/jpeg');
-                    }
+      function maybeStartAutoVerify() {
+          if (cameraReady && !autoVerifyRunning && hasVoterIdentifier()) {
+              startAutoVerifyLoop();
+          }
+      }
 
-                    const response = await fetch('{% url "core:face_verify" %}', {
-                        method: 'POST',
-                        headers: {
-                            'X-CSRFToken': getCookie('csrftoken'),
-                            'Content-Type': 'application/json'
-                        },
-                        body: JSON.stringify({
-                            aadhar_number: aadhar,
-                            phone_number: phone,
-                            image: imageData
-                        })
-                    });
+      function setStatus(message, show = true) {
+          captureStatus.textContent = message;
+          captureStatus.style.display = show ? 'block' : 'none';
+      }
 
-                    const data = await response.json();
-                    if (data.status === 'success') {
-                        window.location.href = '{% url "core:otp_view" %}';
-                    } else {
-                        alert('Error: ' + data.message);
-                    }
-                } catch (err) {
-                    alert('Verification failed: ' + err);
-                } finally {
-                    captureBtn.disabled = false;
-                }
-            });
-        </script>
-    </body>
+      function getCookie(name) {
+          let cookieValue = null;
+          if (document.cookie && document.cookie !== '') {
+              const cookies = document.cookie.split(';');
+              for (let i = 0; i < cookies.length; i++) {
+                  const cookie = cookies[i].trim();
+                  if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                      cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                      break;
+                  }
+              }
+          }
+          return cookieValue;
+      }
+
+      async function acquirePreferredCamera(preferDroidCam = true) {
+          const permissionStream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
+          permissionStream.getTracks().forEach(track => track.stop());
+
+          if (preferDroidCam) {
+              const devices = await navigator.mediaDevices.enumerateDevices();
+              const droidCam = devices.find(device => {
+                  const label = (device.label || '').toLowerCase();
+                  return device.kind === 'videoinput' && (label.includes('droidcam') || label.includes('droid cam'));
+              });
+
+              if (!droidCam) {
+                  throw new Error('DroidCam not detected');
+              }
+
+              return navigator.mediaDevices.getUserMedia({
+                  video: {
+                      deviceId: { exact: droidCam.deviceId },
+                      width: { ideal: 1280 },
+                      height: { ideal: 720 }
+                  },
+                  audio: false
+              });
+          }
+
+          return navigator.mediaDevices.getUserMedia({
+              video: {
+                  facingMode: { ideal: 'user' },
+                  width: { ideal: 1280 },
+                  height: { ideal: 720 }
+              },
+              audio: false
+          });
+      }
+
+      async function initCamera(preferDroidCam = true) {
+          try {
+              cameraStream = await acquirePreferredCamera(preferDroidCam);
+              video.srcObject = cameraStream;
+              video.style.display = 'block';
+
+              await new Promise(resolve => {
+                  video.onloadedmetadata = () => resolve();
+              });
+
+              await video.play();
+              cameraReady = true;
+
+              setStatus(preferDroidCam ? 'DroidCam is ready. Keep one clear face in the frame and verification will run automatically.' : 'Laptop camera is ready. Keep one clear face in the frame and verification will run automatically.');
+              maybeStartAutoVerify();
+          } catch (err) {
+              cameraReady = false;
+              video.style.display = 'none';
+              setStatus('DroidCam is not available. Click the button below to switch to the system camera.');
+          }
+      }
+
+      async function captureAndVerify() {
+          if (verifyBusy || !video.srcObject || video.readyState < 2) {
+              return false;
+          }
+
+          verifyBusy = true;
+          try {
+              const sourceWidth = video.videoWidth || 640;
+              const sourceHeight = video.videoHeight || 480;
+              const targetWidth = 480;
+              const targetHeight = Math.max(1, Math.round((sourceHeight / sourceWidth) * targetWidth));
+              canvas.width = targetWidth;
+              canvas.height = targetHeight;
+              const context = canvas.getContext('2d');
+              context.save();
+              context.scale(-1, 1);
+              context.drawImage(video, -canvas.width, 0, canvas.width, canvas.height);
+              context.restore();
+
+              const imageData = canvas.toDataURL('image/jpeg');
+              const response = await fetch('{% url "core:face_verify" %}', {
+                  method: 'POST',
+                  headers: {
+                      'X-CSRFToken': getCookie('csrftoken'),
+                      'Content-Type': 'application/json'
+                  },
+                  body: JSON.stringify({
+                      aadhar_number: (aadharInput.value || '').trim(),
+                      phone_number: (phoneInput.value || '').trim(),
+                      image: imageData
+                  })
+              });
+
+              let data = null;
+              const responseType = response.headers.get('content-type') || '';
+              if (responseType.includes('application/json')) {
+                  data = await response.json();
+              } else {
+                  const rawText = await response.text();
+                  setStatus(`Server error (${response.status}). ${rawText.slice(0, 120)}`);
+                  return false;
+              }
+
+              if (!response.ok) {
+                  setStatus(data.message || `Verification failed with status ${response.status}.`);
+                  return false;
+              }
+
+              if (data.status === 'success') {
+                  window.location.href = '{% url "core:otp_view" %}';
+                  return true;
+              }
+
+              setStatus(data.message || 'Verification retrying...');
+              return false;
+          } catch (err) {
+              setStatus('Verification retrying because the camera frame could not be processed.');
+              return false;
+          } finally {
+              verifyBusy = false;
+          }
+      }
+
+      function startAutoVerifyLoop() {
+          if (autoVerifyRunning) {
+              return;
+          }
+
+          const aadhar = (aadharInput.value || '').trim();
+          const phone = (phoneInput.value || '').trim();
+
+          if (!aadhar && !phone) {
+              setStatus('Enter Aadhaar or phone number to start automatic verification.');
+              return;
+          }
+
+          autoVerifyRunning = true;
+          captureBtn.disabled = true;
+          setStatus('Automatic verification started. Keep the phone camera steady.');
+
+          const loop = async () => {
+              const done = await captureAndVerify();
+              if (!done) {
+                  verifyTimer = window.setTimeout(loop, 1500);
+              }
+          };
+
+          loop();
+      }
+
+      captureBtn.addEventListener('click', startAutoVerifyLoop);
+      aadharInput.addEventListener('input', maybeStartAutoVerify);
+      aadharInput.addEventListener('change', maybeStartAutoVerify);
+      phoneInput.addEventListener('input', maybeStartAutoVerify);
+      phoneInput.addEventListener('change', maybeStartAutoVerify);
+
+      if (laptopCameraBtn) {
+          laptopCameraBtn.addEventListener('click', async () => {
+              if (cameraStream) {
+                  cameraStream.getTracks().forEach(track => track.stop());
+                  cameraStream = null;
+              }
+
+              if (verifyTimer) {
+                  window.clearTimeout(verifyTimer);
+              }
+
+              autoVerifyRunning = false;
+              captureBtn.disabled = false;
+              setStatus('Starting the laptop camera...');
+              await initCamera(false);
+          });
+      }
+
+      initCamera(true);
+    </script>
+  </body>
 </html>

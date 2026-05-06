@@ -52,6 +52,7 @@ def issue_otp_for_voter(request, voter, source_label):
                 source_label,
                 elapsed,
             )
+            print(f"[OTP] Reusing existing OTP for voter {voter.id} from {source_label}: {existing_otp}", flush=True)
             return existing_otp, False
 
     otp_code = str(random.randint(100000, 999999))
@@ -60,6 +61,8 @@ def issue_otp_for_voter(request, voter, source_label):
     request.session['otp_sent_to'] = voter.phone_number
 
     sms_sent = send_otp_sms(voter.phone_number, otp_code)
+    sms_mode = 'sms' if sms_sent else 'fallback'
+    print(f"[OTP] Generated OTP for voter {voter.id} from {source_label} ({sms_mode}): {otp_code}", flush=True)
     if sms_sent:
         logging.info("OTP sent to voter_id=%s phone=%s from %s", voter.id, voter.phone_number, source_label)
     else:
@@ -185,6 +188,7 @@ def voter_detail(request, voter_id):
         'voter': voter,
         'fraud_logs': fraud_logs,
         'back_target': back_target,
+        'can_edit_voter': supervisor.role in ('administrator', 'supervisor'),
         'can_delete_voter': supervisor.role in ('administrator', 'supervisor'),
         'is_administrator': supervisor.role == 'administrator',
     }
@@ -194,15 +198,19 @@ def voter_detail(request, voter_id):
 @supervisor_or_admin_required
 def voter_management(request):
     """
-    Administrator-only voter list with edit and delete actions.
+    Voter list with edit and delete actions.
     """
     supervisor = request.user.supervisor_profile
-    if supervisor.role != 'administrator':
-        messages.error(request, 'Only administrators can manage voters.')
+
+    if supervisor.role not in ('administrator', 'supervisor'):
+        messages.error(request, 'You do not have permission to manage voters.')
         return redirect('core:dashboard')
 
     query = request.GET.get('q', '').strip()
     voters = VoterProfile.objects.select_related('user').order_by('-user__date_joined')
+
+    if supervisor.role == 'supervisor':
+        voters = voters.filter(assigned_area=supervisor.assigned_area)
 
     if query:
         voters = voters.filter(
@@ -216,6 +224,7 @@ def voter_management(request):
         'supervisor': supervisor,
         'voters': voters,
         'query': query,
+        'is_supervisor': supervisor.role == 'supervisor',
     }
     return render(request, 'voter_management.html', context)
 
@@ -232,14 +241,18 @@ def voter_edit(request, voter_id):
         hasattr(face_engine, 'np') and
         face_engine.np is not None
     )
-    if supervisor.role != 'administrator':
-        messages.error(request, 'Only administrators can update voters.')
+    if supervisor.role not in ('administrator', 'supervisor'):
+        messages.error(request, 'Only supervisors and administrators can update voters.')
         return redirect('core:dashboard')
 
     voter = VoterProfile.objects.select_related('user').filter(id=voter_id).first()
     if voter is None:
         messages.error(request, 'Voter record not found.')
         return redirect('core:voter_management')
+
+    if supervisor.role == 'supervisor' and voter.assigned_area != supervisor.assigned_area:
+        messages.error(request, 'You can only update voters from your assigned area.')
+        return redirect('core:supervisor_home')
 
     if request.method == 'POST':
         full_name = request.POST.get('full_name', '').strip()
@@ -321,6 +334,7 @@ def voter_edit(request, voter_id):
         'supervisor': supervisor,
         'voter': voter,
         'face_engine_ready': face_engine_ready,
+        'back_target': 'core:supervisor_home' if supervisor.role == 'supervisor' else 'core:dashboard',
     }
     return render(request, 'voter_edit.html', context)
 
@@ -719,6 +733,33 @@ def voter_register(request):
                 if not is_face_verified:
                     response_message = 'Voter registered, but face verification is pending because face engine is unavailable'
                 return JsonResponse({'status': 'success', 'message': response_message})
+
+            except Exception as e:
+                return JsonResponse({'status': 'error', 'message': f'Registration failed: {str(e)}'})
+
+        if action == 'preview_face':
+            image_data = data.get('image', '') if data else ''
+            if not image_data:
+                return JsonResponse({'status': 'error', 'message': 'No image captured'})
+
+            if not face_engine_ready:
+                return JsonResponse({'status': 'error', 'message': 'Face engine is unavailable on this server'})
+
+            try:
+                format_str, imgstr = image_data.split(';base64,')
+                ext = format_str.split('/')[-1]
+                file_name = f"preview_face_{int(time.time())}.{ext}"
+                image_file = ContentFile(base64.b64decode(imgstr), name=file_name)
+
+                if face_engine.check_for_duplicates(image_file, VoterProfile.objects.all()):
+                    return JsonResponse({'status': 'error', 'message': 'This face is already registered'})
+
+                image_file.seek(0)
+                face_encoding = face_engine.extract_face_encoding(image_file)
+                if not face_encoding:
+                    return JsonResponse({'status': 'error', 'message': 'No clear face detected'})
+
+                return JsonResponse({'status': 'success', 'message': 'Clear face detected'})
                 
             except Exception as e:
                 return JsonResponse({'status': 'error', 'message': f'Registration failed: {str(e)}'})
@@ -778,7 +819,16 @@ def face_verify_view(request):
             if aadhar_number:
                 voter = voter_queryset.filter(aadhar_number=aadhar_number).first()
             if voter is None and phone_number:
-                voter = voter_queryset.filter(phone_number=phone_number).first()
+                phone_matches = voter_queryset.filter(phone_number=phone_number)
+                phone_match_count = phone_matches.count()
+                if phone_match_count > 1:
+                    return JsonResponse(
+                        {
+                            'status': 'error',
+                            'message': 'Multiple voters share this phone number. Please enter Aadhaar number for verification.'
+                        }
+                    )
+                voter = phone_matches.first()
 
             if voter is None:
                 return JsonResponse({'status': 'error', 'message': 'Voter not found for the provided Aadhaar or phone'})
@@ -796,7 +846,7 @@ def face_verify_view(request):
                 request.session['face_authenticated'] = True
                 request.session['active_voter_id'] = voter.id
                 otp_code, _ = issue_otp_for_voter(request, voter, 'fallback face verification')
-                print(f"--- SECURITY OTP (fallback mode): {otp_code} ---")
+                print(f"--- SECURITY OTP (fallback mode): {otp_code} ---", flush=True)
                 return JsonResponse({'status': 'success'})
 
             image_data = data.get('image')
@@ -854,7 +904,7 @@ def face_verify_view(request):
             request.session['face_authenticated'] = True
             request.session['active_voter_id'] = voter.id
             otp_code, _ = issue_otp_for_voter(request, voter, 'face verification')
-            print(f"--- SECURITY OTP (face verified): {otp_code} ---")
+            print(f"--- SECURITY OTP (face verified): {otp_code} ---", flush=True)
             return JsonResponse({'status': 'success'})
         except Exception as e:
             return JsonResponse({'status': 'error', 'message': str(e)})

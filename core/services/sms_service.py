@@ -53,5 +53,5 @@ def send_otp_sms(phone_number: str, otp_code: str) -> bool:
 
     # Fallback for development: log and print OTP
     logging.warning(f"Twilio not configured or unavailable. OTP for {normalized_phone}: {otp_code}")
-    print(f"[SMS FALLBACK] OTP for {normalized_phone}: {otp_code}")
+    print(f"[SMS FALLBACK] OTP for {normalized_phone}: {otp_code}", flush=True)
     return False
