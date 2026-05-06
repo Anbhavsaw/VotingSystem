@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="UTF-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+		<title>Ballot</title>
+		<style>
+			body { font-family: Segoe UI, Tahoma, Geneva, Verdana, sans-serif; background: #f5f7fb; margin: 0; }
+			.card { max-width: 760px; margin: 32px auto; background: #fff; border-radius: 12px; padding: 24px; box-shadow: 0 4px 16px rgba(0,0,0,.08); }
+			h2 { margin: 0 0 8px 0; }
+			.muted { color: #666; margin-bottom: 14px; }
+			.err { background: #fdecec; color: #b42318; padding: 10px; border-radius: 8px; margin-bottom: 10px; }
+			.candidate { border: 1px solid #d8deea; border-radius: 10px; padding: 12px; margin-bottom: 10px; }
+			.candidate label { display: flex; align-items: center; gap: 10px; cursor: pointer; }
+			.meta { color: #666; font-size: 13px; margin-left: 28px; }
+			button { border: 0; border-radius: 8px; background: #2f5dd7; color: #fff; padding: 11px 16px; font-weight: 600; cursor: pointer; }
+		</style>
+	</head>
+	<body>
+		<div class="card">
+			<h2>Step 3: Cast Vote</h2>
+			<div class="muted">Voter: <strong>{{ voter.full_name|default:voter.phone_number }}</strong></div>
+			{% if error %}<div class="err">{{ error }}</div>{% endif %}
+			<form method="post">
+				{% csrf_token %}
+				{% for candidate in candidates %}
+				<div class="candidate">
+					<label>
+						<input type="radio" name="candidate_id" value="{{ candidate.id }}" required />
+						<strong>{{ candidate.name }}</strong>
+					</label>
+					<div class="meta">{{ candidate.party }} | {{ candidate.region }}</div>
+				</div>
+				{% endfor %}
+				<button type="submit">Submit Vote</button>
+			</form>
+		</div>
+	</body>
+</html>
+

@@ -1,0 +1,777 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>VotingSystem - Dashboard</title>
+    <style>
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+
+      body {
+        font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+        background: #f5f5f5;
+        color: #333;
+      }
+
+      .navbar {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        padding: 20px 0;
+        box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
+      }
+
+      .navbar-content {
+        max-width: 1200px;
+        margin: 0 auto;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 0 20px;
+      }
+
+      .navbar h1 {
+        font-size: 24px;
+      }
+
+      .navbar-right {
+        display: flex;
+        gap: 20px;
+        align-items: center;
+      }
+
+      .user-info {
+        font-size: 14px;
+      }
+
+      .logout-btn {
+        background: rgba(255, 255, 255, 0.2);
+        color: white;
+        border: none;
+        padding: 8px 16px;
+        border-radius: 5px;
+        cursor: pointer;
+        text-decoration: none;
+        transition: background 0.3s;
+      }
+
+      .logout-btn:hover {
+        background: rgba(255, 255, 255, 0.3);
+      }
+
+      .container {
+        max-width: 1200px;
+        margin: 20px auto;
+        padding: 0 20px;
+      }
+
+      .stat-card {
+        background: white;
+        padding: 20px;
+        border-radius: 8px;
+        box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+        cursor: pointer;
+        transition: all 0.3s ease;
+        border: 2px solid transparent;
+      }
+
+      .stat-card:hover {
+        transform: translateY(-4px);
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+        border-color: #667eea;
+      }
+
+      .stat-card h3 {
+        color: #666;
+        margin-bottom: 10px;
+        font-size: 14px;
+        text-transform: uppercase;
+      }
+
+      .stat-card .value {
+        font-size: 32px;
+        font-weight: bold;
+        color: #667eea;
+      }
+
+      .modal {
+        display: none;
+        position: fixed;
+        z-index: 1000;
+        left: 0;
+        top: 0;
+        width: 100%;
+        height: 100%;
+        background-color: rgba(0, 0, 0, 0.5);
+        animation: fadeIn 0.3s ease;
+      }
+
+      @keyframes fadeIn {
+        from { opacity: 0; }
+        to { opacity: 1; }
+      }
+
+      .modal-content {
+        background-color: white;
+        margin: 5% auto;
+        padding: 30px;
+        border-radius: 12px;
+        width: 85%;
+        max-width: 800px;
+        max-height: 70vh;
+        overflow-y: auto;
+        box-shadow: 0 4px 20px rgba(0, 0, 0, 0.2);
+      }
+
+      .close-modal {
+        color: #999;
+        float: right;
+        font-size: 28px;
+        font-weight: bold;
+        cursor: pointer;
+      }
+
+      .close-modal:hover {
+        color: #333;
+      }
+
+      .modal h2 {
+        margin-top: 0;
+        border-bottom: 2px solid #667eea;
+        padding-bottom: 10px;
+      }
+
+      .detail-list {
+        list-style: none;
+        padding: 0;
+      }
+
+      .detail-list li {
+        padding: 0;
+        margin-bottom: 10px;
+        background: #f8f9fa;
+        border-left: 4px solid #667eea;
+        border-radius: 6px;
+      }
+
+      .detail-list li:hover {
+        background: #f0f1ff;
+      }
+
+      .detail-link {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 12px;
+        padding: 12px 14px;
+        width: 100%;
+        color: inherit;
+        text-decoration: none;
+        border-radius: 6px;
+      }
+
+      .detail-link:hover {
+        text-decoration: none;
+      }
+
+      .detail-link:focus-visible {
+        outline: 2px solid #667eea;
+        outline-offset: 2px;
+      }
+
+      .fraud-log-link {
+        display: block;
+        color: inherit;
+        text-decoration: none;
+        border-radius: 4px;
+      }
+
+      .fraud-log-link:hover {
+        filter: brightness(0.98);
+      }
+
+      .detail-name {
+        font-weight: 600;
+        color: #333;
+      }
+
+      .detail-meta {
+        font-size: 13px;
+        color: #666;
+        margin-top: 4px;
+      }
+
+      .detail-status {
+        display: inline-block;
+        padding: 4px 10px;
+        border-radius: 999px;
+        background: #eef2ff;
+        color: #3730a3;
+        font-size: 12px;
+        font-weight: 700;
+      }
+
+      .detail-status.voted {
+        background: #e8f7ee;
+        color: #1f7a45;
+      }
+
+      .detail-status.pending {
+        background: #fff3cd;
+        color: #7f5f00;
+      }
+
+      .section {
+        background: white;
+        padding: 20px;
+        border-radius: 8px;
+        box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+        margin-bottom: 20px;
+      }
+
+      .section h2 {
+        margin-bottom: 15px;
+        color: #333;
+        border-bottom: 2px solid #667eea;
+        padding-bottom: 10px;
+      }
+
+      .message-list {
+        list-style: none;
+        margin-bottom: 20px;
+      }
+
+      .message-list li {
+        padding: 12px 14px;
+        border-radius: 6px;
+        margin-bottom: 10px;
+        font-size: 14px;
+      }
+
+      .message-success {
+        background: #e8f7ee;
+        color: #1f7a45;
+        border-left: 4px solid #1f7a45;
+      }
+
+      .message-error {
+        background: #fdecec;
+        color: #b42318;
+        border-left: 4px solid #b42318;
+      }
+
+      .alert-card {
+        background: #fff3cd;
+        border-left: 5px solid #ffc107;
+        color: #6b4e00;
+        padding: 16px 18px;
+        border-radius: 8px;
+        margin-bottom: 20px;
+        box-shadow: 0 2px 4px rgba(0, 0, 0, 0.06);
+        text-decoration: none;
+        display: block;
+      }
+
+      .alert-card strong {
+        display: block;
+        margin-bottom: 6px;
+      }
+
+      .alert-card.danger {
+        background: #fdecec;
+        border-left-color: #b42318;
+        color: #7f1d1d;
+      }
+
+      .alert-card:hover {
+        filter: brightness(0.98);
+      }
+
+      .admin-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+        gap: 20px;
+        margin-bottom: 20px;
+        align-items: stretch;
+      }
+
+      .admin-card {
+        background: white;
+        padding: 20px;
+        border-radius: 8px;
+        box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+        display: flex;
+        flex-direction: column;
+        height: 100%;
+      }
+
+      .admin-card h3 {
+        margin-bottom: 14px;
+        color: #333;
+      }
+
+      .admin-form {
+        display: grid;
+        gap: 12px;
+      }
+
+      .admin-form input {
+        width: 100%;
+        padding: 10px 12px;
+        border: 1px solid #d0d5dd;
+        border-radius: 6px;
+        font-size: 14px;
+      }
+
+      .admin-form button {
+        border: none;
+        background: #667eea;
+        color: white;
+        padding: 10px 14px;
+        border-radius: 6px;
+        cursor: pointer;
+        font-weight: 600;
+      }
+
+      .admin-link-btn {
+        display: block;
+        border: none;
+        background: #667eea;
+        color: white;
+        padding: 10px 14px;
+        border-radius: 6px;
+        cursor: pointer;
+        font-weight: 600;
+        text-align: center;
+        text-decoration: none;
+        transition: background 0.3s;
+        margin-top: auto;
+      }
+
+      .admin-link-btn:hover {
+        background: #5568d3;
+        text-decoration: none;
+        color: white;
+      }
+
+      .admin-note {
+        font-size: 13px;
+        color: #667085;
+        margin-bottom: 12px;
+      }
+
+      .analysis-summary {
+        display: grid;
+        gap: 14px;
+        margin-top: 14px;
+      }
+
+      .analysis-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        background: #eef2ff;
+        color: #3730a3;
+        padding: 8px 12px;
+        border-radius: 999px;
+        font-size: 13px;
+        font-weight: 600;
+      }
+
+      .analysis-list {
+        list-style: none;
+        display: grid;
+        gap: 10px;
+        margin-top: 8px;
+      }
+
+      .analysis-item {
+        display: flex;
+        justify-content: space-between;
+        gap: 16px;
+        padding: 12px 14px;
+        border: 1px solid #e5e7eb;
+        border-radius: 8px;
+        background: #fafafa;
+      }
+
+      .analysis-item strong {
+        display: block;
+      }
+
+      .analysis-item span {
+        color: #667085;
+        font-size: 13px;
+      }
+
+      .candidates-list {
+        list-style: none;
+      }
+
+      .candidates-list li {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 12px 0;
+        border-bottom: 1px solid #eee;
+      }
+
+      .candidates-list li:last-child {
+        border-bottom: none;
+      }
+
+      .candidate-name {
+        font-weight: 600;
+      }
+
+      .candidate-party {
+        color: #999;
+        font-size: 14px;
+        margin-right: 20px;
+      }
+
+      .vote-count {
+        background: #667eea;
+        color: white;
+        padding: 5px 15px;
+        border-radius: 20px;
+        font-weight: bold;
+      }
+
+      .fraud-logs {
+        max-height: 400px;
+        overflow-y: auto;
+      }
+
+      .fraud-log-item {
+        padding: 12px;
+        margin-bottom: 8px;
+        background: #fff3cd;
+        border-left: 4px solid #ffc107;
+        border-radius: 4px;
+        font-size: 13px;
+      }
+
+      .fraud-log-item .timestamp {
+        color: #666;
+        font-size: 12px;
+      }
+
+      .fraud-log-item .risk {
+        display: inline-block;
+        background: #ff6b6b;
+        color: white;
+        padding: 2px 8px;
+        border-radius: 12px;
+        font-size: 11px;
+        margin-left: 10px;
+      }
+
+      .search-container {
+        position: relative;
+        margin-bottom: 30px;
+      }
+
+      .search-input {
+        width: 100%;
+        max-width: 600px;
+        padding: 12px 16px;
+        border: 2px solid #d0d5dd;
+        border-radius: 8px;
+        font-size: 16px;
+        background: white;
+        transition: border-color 0.2s;
+      }
+
+      .search-input:focus {
+        outline: none;
+        border-color: #667eea;
+        box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+      }
+
+      .stats-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+        gap: 20px;
+        margin-bottom: 30px;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="navbar">
+      <div class="navbar-content">
+        <h1>VotingSystem Dashboard</h1>
+        <div class="navbar-right">
+          <div class="user-info">
+            <strong>{{ user.first_name }} {{ user.last_name }}</strong><br />
+            <span style="font-size: 12px"
+              >{{ supervisor.get_role_display }}</span
+            >
+          </div>
+          <a href="{% url 'core:logout' %}" class="logout-btn">Logout</a>
+        </div>
+      </div>
+    </div>
+
+    <div class="container">
+      {% if messages %}
+      <ul class="message-list">
+        {% for message in messages %}
+        <li class="message-{{ message.tags }}">{{ message }}</li>
+        {% endfor %}
+      </ul>
+      {% endif %}
+
+      {% if latest_fraud_log %}
+      {% if latest_fraud_log.voter %}
+      <a
+        href="{% url 'core:voter_detail' latest_fraud_log.voter.id %}"
+        class="alert-card {% if latest_fraud_log.reason == 'Already Voted Attempt' %}danger{% endif %}"
+      >
+      {% else %}
+      <div class="alert-card {% if latest_fraud_log.reason == 'Already Voted Attempt' %}danger{% endif %}">
+      {% endif %}
+        <strong>Latest Security Alert: {{ latest_fraud_log.reason }}</strong>
+        <div>
+          Risk: {{ latest_fraud_log.risk_score }} | 
+          {{ latest_fraud_log.timestamp|date:"Y-m-d H:i" }} | 
+          IP: {{ latest_fraud_log.ip_address }}
+        </div>
+        {% if latest_fraud_log.voter %}
+        <div style="margin-top: 8px; font-size: 13px;">
+          Name: {{ latest_fraud_log.voter.full_name|default:latest_fraud_log.voter.user.username }} |
+          Aadhaar: {{ latest_fraud_log.voter.aadhar_number|default:"N/A" }} |
+          Phone: {{ latest_fraud_log.voter.phone_number|default:"N/A" }}
+        </div>
+        <div style="margin-top: 8px; font-size: 12px; color: #667085;">Click to view full voter details</div>
+        {% endif %}
+      {% if latest_fraud_log.voter %}
+      </a>
+      {% else %}
+      </div>
+      {% endif %}
+      {% endif %}
+
+      <div class="stats-grid">
+        <div class="stat-card" onclick="openModal('voters-modal')">
+          <h3>Total Voters</h3>
+          <div class="value">{{ total_voters }}</div>
+        </div>
+        <div class="stat-card" onclick="openModal('voted-modal')">
+          <h3>Voters Voted</h3>
+          <div class="value">{{ voters_voted|length }}</div>
+        </div>
+        <div class="stat-card" onclick="openModal('remaining-modal')">
+          <h3>Remaining</h3>
+          <div class="value">{{ voters_remaining|length }}</div>
+        </div>
+        <div class="stat-card" onclick="openModal('candidates-modal')">
+          <h3>Candidates</h3>
+          <div class="value">{{ candidates|length }}</div>
+        </div>
+      </div>
+
+      <!-- Modals -->
+      <div id="voters-modal" class="modal">
+        <div class="modal-content">
+          <span class="close-modal" onclick="closeModal('voters-modal')">&times;</span>
+          <h2>All Voters ({{ total_voters }})</h2>
+          <ul class="detail-list">
+            {% for voter in all_voters %}
+            <li>
+              <a href="{% url 'core:voter_detail' voter.id %}" class="detail-link">
+                <div>
+                  <div class="detail-name">{{ voter.full_name|default:voter.user.username }}</div>
+                  <div class="detail-meta">
+                    Aadhaar: {{ voter.aadhar_number|default:"N/A" }} | Phone: {{ voter.phone_number }}
+                  </div>
+                </div>
+                <span class="detail-status {% if voter.has_voted %}voted{% else %}pending{% endif %}">
+                  {% if voter.has_voted %}Voted{% else %}Pending{% endif %}
+                </span>
+              </a>
+            </li>
+            {% endfor %}
+          </ul>
+        </div>
+      </div>
+
+      <div id="voted-modal" class="modal">
+        <div class="modal-content">
+          <span class="close-modal" onclick="closeModal('voted-modal')">&times;</span>
+          <h2>Voters Who Have Voted ({{ voters_voted|length }})</h2>
+          <ul class="detail-list">
+            {% for voter in voters_voted %}
+            <li>
+              <a href="{% url 'core:voter_detail' voter.id %}" class="detail-link">
+                <div>
+                  <div class="detail-name">{{ voter.full_name|default:voter.user.username }}</div>
+                  <div class="detail-meta">
+                    Aadhaar: {{ voter.aadhar_number|default:"N/A" }} | Phone: {{ voter.phone_number }}
+                  </div>
+                </div>
+                <span class="detail-status voted">Voted</span>
+              </a>
+            </li>
+            {% empty %}
+            <li style="border-left-color: #ccc;">
+              <div style="color: #999;">No voters have voted yet.</div>
+            </li>
+            {% endfor %}
+          </ul>
+        </div>
+      </div>
+
+      <div id="remaining-modal" class="modal">
+        <div class="modal-content">
+          <span class="close-modal" onclick="closeModal('remaining-modal')">&times;</span>
+          <h2>Voters Remaining ({{ voters_remaining|length }})</h2>
+          <ul class="detail-list">
+            {% for voter in voters_remaining %}
+            <li>
+              <a href="{% url 'core:voter_detail' voter.id %}" class="detail-link">
+                <div>
+                  <div class="detail-name">{{ voter.full_name|default:voter.user.username }}</div>
+                  <div class="detail-meta">
+                    Aadhaar: {{ voter.aadhar_number|default:"N/A" }} | Phone: {{ voter.phone_number }}
+                  </div>
+                </div>
+                <span class="detail-status pending">Pending</span>
+              </a>
+            </li>
+            {% empty %}
+            <li style="border-left-color: #ccc;">
+              <div style="color: #999;">All voters have voted!</div>
+            </li>
+            {% endfor %}
+          </ul>
+        </div>
+      </div>
+
+      <div id="candidates-modal" class="modal">
+        <div class="modal-content">
+          <span class="close-modal" onclick="closeModal('candidates-modal')">&times;</span>
+          <h2>Candidates ({{ candidates|length }})</h2>
+          <ul class="detail-list">
+            {% for candidate in candidates %}
+            <li>
+              <div>
+                <div class="detail-name">{{ candidate.name }}</div>
+                <div class="detail-meta">
+                  Region: {{ candidate.region }} | Party: {{ candidate.party }} | Aadhaar: {{ candidate.aadhar_number|default:"N/A" }}
+                </div>
+              </div>
+              <span class="detail-status" style="background: #667eea; color: white;">
+                {{ candidate.votes }} votes
+              </span>
+            </li>
+            {% endfor %}
+          </ul>
+        </div>
+      </div>
+
+      <div class="section">
+        <h2>Candidates & Vote Count</h2>
+        <ul class="candidates-list">
+          {% for candidate in candidates %}
+          <li>
+            <div>
+              <div class="candidate-name">{{ candidate.name }}</div>
+              <div class="candidate-party">
+                {{ candidate.region }} | {{ candidate.party }}
+              </div>
+            </div>
+            <div class="vote-count">{{ candidate.votes }} votes</div>
+          </li>
+          {% endfor %}
+        </ul>
+      </div>
+
+      {% if is_administrator %}
+      <div class="admin-grid">
+        <div class="admin-card">
+          <h3>Manage Candidates</h3>
+          <p class="admin-note">Add, delete candidates and view winrate analysis by region.</p>
+          <a href="{% url 'core:candidate_management' %}" class="admin-link-btn">Go to Candidates</a>
+        </div>
+
+        <div class="admin-card">
+          <h3>Manage Supervisors</h3>
+          <p class="admin-note">Create and delete supervisor accounts.</p>
+          <a href="{% url 'core:supervisor_management' %}" class="admin-link-btn">Go to Supervisors</a>
+        </div>
+
+        <div class="admin-card">
+          <h3>Manage Voters</h3>
+          <p class="admin-note">Update voter details or delete a voter record.</p>
+          <a href="{% url 'core:voter_management' %}" class="admin-link-btn">Go to Voters</a>
+        </div>
+      </div>
+      {% endif %}
+
+      <div class="section">
+        <h2>Recent Fraud Alerts</h2>
+        <div class="fraud-logs">
+          {% if fraud_logs %} {% for log in fraud_logs %}
+          {% if log.voter %}
+          <a href="{% url 'core:voter_detail' log.voter.id %}" class="fraud-log-link">
+            <div class="fraud-log-item">
+              <strong>{{ log.reason }}</strong>
+              <span class="risk">Risk: {{ log.risk_score }}</span>
+              <br />
+              <span class="timestamp"
+                >{{ log.timestamp|date:"Y-m-d H:i" }} | IP: {{ log.ip_address
+                }}</span
+              >
+            </div>
+          </a>
+          {% else %}
+          <div class="fraud-log-item">
+            <strong>{{ log.reason }}</strong>
+            <span class="risk">Risk: {{ log.risk_score }}</span>
+            <br />
+            <span class="timestamp"
+              >{{ log.timestamp|date:"Y-m-d H:i" }} | IP: {{ log.ip_address
+              }}</span
+            >
+          </div>
+          {% endif %}
+          {% endfor %} {% else %}
+          <p style="color: #999">No fraud alerts recorded.</p>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+    <script>
+      function openModal(modalId) {
+        document.getElementById(modalId).style.display = 'block';
+      }
+
+      function closeModal(modalId) {
+        document.getElementById(modalId).style.display = 'none';
+      }
+
+      window.onclick = function(event) {
+        const modals = document.querySelectorAll('.modal');
+        modals.forEach(modal => {
+          if (event.target === modal) {
+            modal.style.display = 'none';
+          }
+        });
+      };
+
+      const escapeKey = (e) => {
+        if (e.key === 'Escape') {
+          const modals = document.querySelectorAll('.modal');
+          modals.forEach(modal => {
+            modal.style.display = 'none';
+          });
+        }
+      };
+      document.addEventListener('keydown', escapeKey);
+    </script>
+  </body>
+</html>

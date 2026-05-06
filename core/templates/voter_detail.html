@@ -1,0 +1,258 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>VotingSystem - Voter Details</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+        background: #f5f5f5;
+        color: #333;
+      }
+      .navbar {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        padding: 20px 0;
+      }
+      .navbar-content,
+      .container {
+        max-width: 1200px;
+        margin: 0 auto;
+        padding: 0 20px;
+      }
+      .navbar-content {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+      }
+      .logout-btn {
+        background: rgba(255, 255, 255, 0.2);
+        color: white;
+        text-decoration: none;
+        padding: 8px 16px;
+        border-radius: 6px;
+      }
+      .back-link {
+        display: inline-block;
+        margin: 18px 0;
+        color: #667eea;
+        text-decoration: none;
+        font-weight: 600;
+      }
+      .grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+        gap: 20px;
+      }
+      .card {
+        background: white;
+        padding: 20px;
+        border-radius: 12px;
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+      }
+      .card h2,
+      .card h3 {
+        margin-top: 0;
+        border-bottom: 2px solid #667eea;
+        padding-bottom: 10px;
+      }
+      .meta {
+        margin: 10px 0;
+        color: #555;
+      }
+      .photo-wrap {
+        display: grid;
+        gap: 10px;
+        margin-bottom: 18px;
+      }
+      .photo-frame {
+        width: 100%;
+        max-width: 280px;
+        aspect-ratio: 1 / 1;
+        border-radius: 14px;
+        border: 1px solid #e5e7eb;
+        background: #f8fafc;
+        overflow: hidden;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+      .photo-frame img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        display: block;
+      }
+      .photo-placeholder {
+        padding: 20px;
+        color: #667085;
+        text-align: center;
+        font-size: 14px;
+      }
+      .badge {
+        display: inline-block;
+        padding: 4px 10px;
+        border-radius: 999px;
+        background: #eef2ff;
+        color: #3730a3;
+        font-size: 12px;
+        font-weight: 700;
+      }
+      .badge.voted {
+        background: #e8f7ee;
+        color: #1f7a45;
+      }
+      .fraud-item {
+        padding: 12px;
+        margin-bottom: 10px;
+        background: #fff3cd;
+        border-left: 4px solid #ffc107;
+        border-radius: 6px;
+      }
+      .fraud-item.danger {
+        background: #fdecec;
+        border-left-color: #b42318;
+      }
+      .muted {
+        color: #667085;
+      }
+      .action-row {
+        display: flex;
+        gap: 10px;
+        flex-wrap: wrap;
+        margin-top: 16px;
+      }
+      .btn-link,
+      .btn-danger {
+        display: inline-block;
+        text-decoration: none;
+        border: 0;
+        border-radius: 8px;
+        padding: 10px 14px;
+        font-weight: 600;
+        cursor: pointer;
+      }
+      .btn-link {
+        background: #667eea;
+        color: white;
+      }
+      .btn-danger {
+        background: #b42318;
+        color: white;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="navbar">
+      <div class="navbar-content">
+        <h1>Voter Details</h1>
+        <a href="{% url 'core:logout' %}" class="logout-btn">Logout</a>
+      </div>
+    </div>
+
+    <div class="container">
+      <a href="{% url back_target %}" class="back-link"
+        >← Back to {% if supervisor.role == 'supervisor' %}Supervisor Home{%
+        else %}Dashboard{% endif %}</a
+      >
+
+      <div class="grid">
+        <div class="card">
+          <h2>Profile</h2>
+          <div class="photo-wrap">
+            {% if voter.face_encoding and voter.face_encoding.face_image %}
+            <div class="photo-frame">
+              <img
+                src="data:image/png;base64,{{ voter.face_encoding.face_image }}"
+                alt="{{ voter.full_name|default:voter.user.username }}"
+              />
+            </div>
+            {% else %}
+            <div class="photo-frame">
+              <div class="photo-placeholder">
+                No stored voter image available.
+              </div>
+            </div>
+            {% endif %}
+          </div>
+          <div class="meta">
+            <strong>Name:</strong> {{
+            voter.full_name|default:voter.user.username }}
+          </div>
+          <div class="meta">
+            <strong>Age:</strong> {{ voter.age|default:"N/A" }}
+          </div>
+          <div class="meta">
+            <strong>Aadhaar:</strong> {{ voter.aadhar_number|default:"N/A" }}
+          </div>
+          <div class="meta">
+            <strong>Phone:</strong> {{ voter.phone_number }}
+          </div>
+          <div class="meta">
+            <strong>Username:</strong> {{ voter.user.username }}
+          </div>
+          <div class="meta">
+            <strong>Status:</strong> {% if voter.has_voted %}<span
+              class="badge voted"
+              >Already Voted</span
+            >{% else %}<span class="badge">Pending</span>{% endif %}
+          </div>
+          <div class="meta">
+            <strong>Face Verified:</strong> {% if voter.is_face_verified %}<span
+              class="badge voted"
+              >Yes</span
+            >{% else %}<span class="badge">No</span>{% endif %}
+          </div>
+          <div class="meta">
+            <strong>Registered:</strong> {{ voter.user.date_joined|date:"Y-m-d
+            H:i" }}
+          </div>
+
+          {% if can_delete_voter %}
+          <div class="action-row">
+            <a href="{% url 'core:voter_edit' voter.id %}" class="btn-link"
+              >Edit Voter</a
+            >
+            <form
+              method="post"
+              action="{% url 'core:voter_delete' voter.id %}"
+              onsubmit="return confirm('Delete this voter permanently?');"
+              style="margin: 0"
+            >
+              {% csrf_token %}
+              <input
+                type="hidden"
+                name="next"
+                value="{% url 'core:voter_management' %}"
+              />
+              <button type="submit" class="btn-danger">Delete Voter</button>
+            </form>
+          </div>
+          {% endif %}
+        </div>
+
+        <div class="card">
+          <h2>Fraud History</h2>
+          {% if fraud_logs %} {% for log in fraud_logs %}
+          <div
+            class="fraud-item {% if log.reason == 'Already Voted Attempt' %}danger{% endif %}"
+          >
+            <strong>{{ log.reason }}</strong><br />
+            <span class="muted"
+              >Risk: {{ log.risk_score }} | {{ log.timestamp|date:"Y-m-d H:i" }}
+              | IP: {{ log.ip_address }}</span
+            >
+          </div>
+          {% endfor %} {% else %}
+          <p class="muted">No fraud alerts recorded for this voter.</p>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+  </body>
+</html>

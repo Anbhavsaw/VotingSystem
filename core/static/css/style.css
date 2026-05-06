@@ -1,0 +1,25 @@
+/* General Layout */
+.auth-container {
+    max-width: 600px;
+    margin: 50px auto;
+    text-align: center;
+    padding: 20px;
+    border: 1px solid #ddd;
+    border-radius: 15px;
+    box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+}
+
+#video {
+    background-color: #666;
+    border: 3px solid #007bff;
+    margin-bottom: 15px;
+}
+
+.btn-verify {
+    background-color: #28a745;
+    color: white;
+    padding: 10px 25px;
+    border: none;
+    border-radius: 5px;
+    cursor: pointer;
+}

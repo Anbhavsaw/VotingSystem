@@ -1,0 +1,243 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>VotingSystem - Manage Voters</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+        background: #f5f5f5;
+        color: #333;
+      }
+      .navbar {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        padding: 20px 0;
+      }
+      .navbar-content,
+      .container {
+        max-width: 1200px;
+        margin: 0 auto;
+        padding: 0 20px;
+      }
+      .navbar-content {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 16px;
+      }
+      .logout-btn,
+      .back-btn,
+      .edit-btn,
+      .delete-btn {
+        border: 0;
+        border-radius: 8px;
+        padding: 10px 14px;
+        font-weight: 600;
+        text-decoration: none;
+        cursor: pointer;
+      }
+      .logout-btn,
+      .back-btn,
+      .edit-btn {
+        background: #667eea;
+        color: white;
+      }
+      .delete-btn {
+        background: #b42318;
+        color: white;
+      }
+      .section {
+        background: white;
+        border-radius: 12px;
+        padding: 20px;
+        margin: 20px 0;
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+      }
+      .section h2 {
+        margin: 0 0 14px;
+        border-bottom: 2px solid #667eea;
+        padding-bottom: 10px;
+      }
+      .search-row {
+        display: flex;
+        gap: 12px;
+        margin-bottom: 16px;
+      }
+      .search-row input {
+        flex: 1;
+        padding: 12px 14px;
+        border: 1px solid #d0d5dd;
+        border-radius: 8px;
+      }
+      .search-row button {
+        border: 0;
+        border-radius: 8px;
+        padding: 12px 16px;
+        background: #667eea;
+        color: white;
+        font-weight: 600;
+      }
+      .message-list {
+        list-style: none;
+        margin: 20px 0;
+        padding: 0;
+      }
+      .message-list li {
+        padding: 12px 14px;
+        border-radius: 6px;
+        margin-bottom: 10px;
+      }
+      .message-success {
+        background: #e8f7ee;
+        color: #1f7a45;
+        border-left: 4px solid #1f7a45;
+      }
+      .message-error {
+        background: #fdecec;
+        color: #b42318;
+        border-left: 4px solid #b42318;
+      }
+      .voter-list {
+        display: grid;
+        gap: 12px;
+      }
+      .voter-item {
+        background: #fafafa;
+        border: 1px solid #e5e7eb;
+        border-radius: 10px;
+        padding: 14px;
+        display: flex;
+        justify-content: space-between;
+        gap: 12px;
+        align-items: center;
+      }
+      .voter-meta strong {
+        display: block;
+        margin-bottom: 4px;
+      }
+      .voter-meta span {
+        color: #667085;
+        font-size: 13px;
+      }
+      .actions {
+        display: flex;
+        gap: 10px;
+        align-items: center;
+        flex-wrap: wrap;
+      }
+      .badge {
+        display: inline-block;
+        padding: 4px 10px;
+        border-radius: 999px;
+        font-size: 12px;
+        font-weight: 700;
+        background: #eef2ff;
+        color: #3730a3;
+      }
+      .badge.voted {
+        background: #e8f7ee;
+        color: #1f7a45;
+      }
+      .empty {
+        color: #667085;
+        padding: 20px 0;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="navbar">
+      <div class="navbar-content">
+        <h1>Manage Voters</h1>
+        <div
+          style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap"
+        >
+          <a href="{% url 'core:dashboard' %}" class="back-btn"
+            >Back to Dashboard</a
+          >
+          <a href="{% url 'core:logout' %}" class="logout-btn">Logout</a>
+        </div>
+      </div>
+    </div>
+
+    <div class="container">
+      {% if messages %}
+      <ul class="message-list">
+        {% for message in messages %}
+        <li class="message-{{ message.tags }}">{{ message }}</li>
+        {% endfor %}
+      </ul>
+      {% endif %}
+
+      <div class="section">
+        <h2>Search Voters</h2>
+        <form method="get" class="search-row">
+          <input
+            type="text"
+            name="q"
+            value="{{ query }}"
+            placeholder="Search by name, Aadhaar, phone, or username"
+          />
+          <button type="submit">Search</button>
+        </form>
+
+        {% if voters %}
+        <div class="voter-list">
+          {% for voter in voters %}
+          <div class="voter-item">
+            <div class="voter-meta">
+              <strong>{{ voter.full_name|default:voter.user.username }}</strong>
+              <span
+                >Aadhaar: {{ voter.aadhar_number|default:"N/A" }} | Phone: {{
+                voter.phone_number }} | Age: {{ voter.age|default:"N/A" }}</span
+              ><br />
+              <span
+                >Username: {{ voter.user.username }} | Registered: {{
+                voter.user.date_joined|date:"Y-m-d H:i" }}</span
+              ><br />
+              <span>
+                {% if voter.has_voted %}<span class="badge voted"
+                  >Already Voted</span
+                >{% else %}<span class="badge">Pending</span>{% endif %} {% if
+                voter.is_face_verified %}<span class="badge voted"
+                  >Face Verified</span
+                >{% else %}<span class="badge">Face Pending</span>{% endif %}
+              </span>
+            </div>
+            <div class="actions">
+              <a href="{% url 'core:voter_detail' voter.id %}" class="edit-btn"
+                >View</a
+              >
+              <a href="{% url 'core:voter_edit' voter.id %}" class="edit-btn"
+                >Edit</a
+              >
+              <form
+                method="post"
+                action="{% url 'core:voter_delete' voter.id %}"
+                onsubmit="return confirm('Delete this voter permanently?');"
+                style="margin: 0"
+              >
+                {% csrf_token %}
+                <input
+                  type="hidden"
+                  name="next"
+                  value="{% url 'core:voter_management' %}"
+                />
+                <button type="submit" class="delete-btn">Delete</button>
+              </form>
+            </div>
+          </div>
+          {% endfor %}
+        </div>
+        {% else %}
+        <div class="empty">No voters found.</div>
+        {% endif %}
+      </div>
+    </div>
+  </body>
+</html>

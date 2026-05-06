@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="UTF-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+		<title>OTP Verification</title>
+		<style>
+			body { font-family: Segoe UI, Tahoma, Geneva, Verdana, sans-serif; background: #f5f7fb; margin: 0; }
+			.card { max-width: 460px; margin: 40px auto; background: #fff; border-radius: 12px; padding: 24px; box-shadow: 0 4px 16px rgba(0,0,0,.08); }
+			h2 { margin: 0 0 8px 0; }
+			p { color: #666; margin: 0 0 14px 0; }
+			input { width: 100%; padding: 11px; border: 1px solid #cfd6e4; border-radius: 8px; margin-bottom: 12px; }
+			button { width: 100%; border: 0; border-radius: 8px; background: #2f5dd7; color: #fff; padding: 11px; font-weight: 600; cursor: pointer; }
+			button.secondary { background: #e9edf7; color: #24324b; margin-top: 10px; }
+			button.secondary:disabled { opacity: 0.6; cursor: not-allowed; }
+			.err { background: #fdecec; color: #b42318; padding: 10px; border-radius: 8px; margin-bottom: 10px; }
+			.msg { padding: 10px; border-radius: 8px; margin-bottom: 10px; }
+			.msg.success { background: #e8f7ee; color: #1f7a45; }
+			.msg.info { background: #eef4ff; color: #2f5dd7; }
+			.hint { margin-top: 12px; font-size: 13px; color: #2f5dd7; }
+			.small { font-size: 13px; color: #667085; margin-top: 8px; }
+		</style>
+	</head>
+	<body>
+		<div class="card">
+			<h2>Step 2: OTP Verification</h2>
+			<p>Enter the OTP generated for this voter session.</p>
+			{% if messages %}
+				{% for message in messages %}
+					<div class="msg {{ message.tags }}">{{ message }}</div>
+				{% endfor %}
+			{% endif %}
+			{% if error %}<div class="err">{{ error }}</div>{% endif %}
+			<form method="post">
+				{% csrf_token %}
+				<input type="text" name="otp" placeholder="Enter OTP" required />
+				<button type="submit">Verify OTP</button>
+			</form>
+			<form method="post" id="resend-form">
+				{% csrf_token %}
+				<input type="hidden" name="action" value="resend" />
+				<button type="submit" class="secondary" id="resend-btn" {% if resend_available_in and resend_available_in > 0 %}disabled{% endif %}>
+					Resend OTP
+				</button>
+			</form>
+			<div class="small" id="resend-status">
+				{% if resend_available_in and resend_available_in > 0 %}
+					You can request another OTP in {{ resend_available_in }} seconds.
+				{% else %}
+					You can request a new OTP now.
+				{% endif %}
+			</div>
+		</div>
+		<script>
+			const resendButton = document.getElementById('resend-btn');
+			const resendStatus = document.getElementById('resend-status');
+			let remaining = {{ resend_available_in | default: 0 }};
+
+			function updateResendState() {
+				if (remaining > 0) {
+					resendButton.disabled = true;
+					resendStatus.textContent = `You can request another OTP in ${remaining} seconds.`;
+					remaining -= 1;
+					setTimeout(updateResendState, 1000);
+				} else {
+					resendButton.disabled = false;
+					resendStatus.textContent = 'You can request a new OTP now.';
+				}
+			}
+
+			if (remaining > 0) {
+				setTimeout(updateResendState, 1000);
+			}
+		</script>
+	</body>
+</html>
+

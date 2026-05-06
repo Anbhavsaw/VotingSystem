@@ -1,0 +1,383 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>VotingSystem - Supervisor Panel</title>
+    <style>
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+
+      body {
+        font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+        background: #f5f5f5;
+        color: #333;
+      }
+
+      .navbar {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        padding: 20px 0;
+        box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
+      }
+
+      .navbar-content {
+        max-width: 1200px;
+        margin: 0 auto;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 0 20px;
+      }
+
+      .navbar h1 {
+        font-size: 24px;
+      }
+
+      .navbar-right {
+        display: flex;
+        gap: 20px;
+        align-items: center;
+      }
+
+      .user-info {
+        font-size: 14px;
+      }
+
+      .logout-btn {
+        background: rgba(255, 255, 255, 0.2);
+        color: white;
+        border: none;
+        padding: 8px 16px;
+        border-radius: 5px;
+        cursor: pointer;
+        text-decoration: none;
+        transition: background 0.3s;
+      }
+
+      .logout-btn:hover {
+        background: rgba(255, 255, 255, 0.3);
+      }
+
+      .container {
+        max-width: 1200px;
+        margin: 30px auto;
+        padding: 0 20px;
+      }
+
+      .stats-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+        gap: 25px;
+        margin-bottom: 35px;
+        margin-top: 10px;
+      }
+
+      .stat-card {
+        background: white;
+        padding: 25px;
+        border-radius: 12px;
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+        text-align: center;
+      }
+
+      .stat-card h3 {
+        color: #888;
+        margin-bottom: 12px;
+        font-size: 13px;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+      }
+
+      .stat-card .value {
+        font-size: 36px;
+        font-weight: bold;
+        color: #667eea;
+      }
+
+      .section {
+        background: white;
+        padding: 25px;
+        border-radius: 12px;
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+      }
+
+      .section h2 {
+        margin-bottom: 20px;
+        color: #333;
+        border-bottom: 2px solid #667eea;
+        padding-bottom: 12px;
+        font-size: 18px;
+      }
+
+      .message-list {
+        list-style: none;
+        margin-bottom: 20px;
+      }
+
+      .message-list li {
+        padding: 12px 14px;
+        border-radius: 6px;
+        margin-bottom: 10px;
+        font-size: 14px;
+      }
+
+      .message-success {
+        background: #e8f7ee;
+        color: #1f7a45;
+        border-left: 4px solid #1f7a45;
+      }
+
+      .message-error {
+        background: #fdecec;
+        color: #b42318;
+        border-left: 4px solid #b42318;
+      }
+
+      .action-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+        gap: 25px;
+        margin-bottom: 35px;
+        margin-top: 15px;
+      }
+
+      .action-card {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        padding: 40px;
+        border-radius: 12px;
+        text-align: center;
+        color: white;
+        cursor: pointer;
+        transition: transform 0.3s, box-shadow 0.3s;
+        text-decoration: none;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        min-height: 200px;
+        box-shadow: 0 4px 15px rgba(102, 126, 234, 0.3);
+      }
+
+      .action-card:hover {
+        transform: translateY(-8px);
+        box-shadow: 0 8px 25px rgba(102, 126, 234, 0.5);
+      }
+
+      .action-card h3 {
+        margin-bottom: 10px;
+        font-size: 22px;
+      }
+
+      .action-card p {
+        font-size: 13px;
+        opacity: 0.9;
+      }
+
+      .action-icon {
+        font-size: 48px;
+        margin-bottom: 15px;
+        display: block;
+      }
+
+      .candidates-list {
+        list-style: none;
+      }
+
+      .candidates-list li {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 12px 0;
+        border-bottom: 1px solid #eee;
+      }
+
+      .candidates-list li:last-child {
+        border-bottom: none;
+      }
+
+      .candidate-name {
+        font-weight: 600;
+      }
+
+      .candidate-info {
+        color: #999;
+        font-size: 14px;
+        margin-top: 4px;
+      }
+
+      .vote-count {
+        background: #667eea;
+        color: white;
+        padding: 5px 15px;
+        border-radius: 20px;
+        font-weight: bold;
+      }
+
+      .fraud-logs {
+        max-height: 300px;
+        overflow-y: auto;
+      }
+
+      .fraud-log-item {
+        padding: 12px;
+        margin-bottom: 8px;
+        background: #fff3cd;
+        border-left: 4px solid #ffc107;
+        border-radius: 4px;
+        font-size: 13px;
+        text-decoration: none;
+        display: block;
+        color: inherit;
+      }
+
+      .fraud-log-item:hover {
+        filter: brightness(0.98);
+      }
+
+      .fraud-log-item .timestamp {
+        color: #666;
+        font-size: 12px;
+      }
+
+      .fraud-log-item .risk {
+        display: inline-block;
+        background: #ff6b6b;
+        color: white;
+        padding: 2px 8px;
+        border-radius: 12px;
+        font-size: 11px;
+        margin-left: 10px;
+      }
+
+      .no-alerts {
+        color: #999;
+        padding: 12px;
+        text-align: center;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="navbar">
+      <div class="navbar-content">
+        <h1>Supervisor Panel</h1>
+        <div class="navbar-right">
+          <div class="user-info">
+            <strong>{{ user.first_name }} {{ user.last_name }}</strong><br />
+            <span style="font-size: 12px">Supervisor</span>
+            <br />
+            <span style="font-size: 12px">Area: {{ assigned_area_label }}</span>
+          </div>
+          <a href="{% url 'core:logout' %}" class="logout-btn">Logout</a>
+        </div>
+      </div>
+    </div>
+
+    <div class="container">
+      {% if messages %}
+      <ul class="message-list">
+        {% for message in messages %}
+        <li class="message-{{ message.tags }}">{{ message }}</li>
+        {% endfor %}
+      </ul>
+      {% endif %}
+
+      <div class="stats-grid">
+        <div class="stat-card">
+          <h3>Total Voters</h3>
+          <div class="value">{{ total_voters }}</div>
+        </div>
+        <div class="stat-card">
+          <h3>Voters Voted</h3>
+          <div class="value">{{ voters_voted }}</div>
+        </div>
+        <div class="stat-card">
+          <h3>Remaining</h3>
+          <div class="value">{{ remaining_voters }}</div>
+        </div>
+        <div class="stat-card">
+          <h3>Candidates</h3>
+          <div class="value">{{ candidates_count }}</div>
+        </div>
+      </div>
+
+      <div class="action-grid">
+        <a href="{% url 'core:candidate_management' %}?source=supervisor" class="action-card">
+          <div class="action-icon">🗳️</div>
+          <h3>Manage Candidates</h3>
+          <p>Add or delete candidates</p>
+        </a>
+        <a href="{% url 'core:voter_register' %}?source=supervisor" class="action-card">
+          <div class="action-icon">👥</div>
+          <h3>Register Voters</h3>
+          <p>Enroll new voters with face capture</p>
+        </a>
+        <a href="{% url 'core:face_verify' %}" class="action-card">
+          <div class="action-icon">📸</div>
+          <h3>Start Voting Process</h3>
+          <p>Begin new voter session</p>
+        </a>
+      </div>
+
+      <div class="stats-grid">
+        <div class="section">
+          <h2>Candidates</h2>
+          <ul class="candidates-list">
+            {% for candidate in candidates %}
+            <li>
+              <div>
+                <div class="candidate-name">{{ candidate.name }}</div>
+                <div class="candidate-info">
+                  {{ candidate.region }} | {{ candidate.party }}
+                </div>
+              </div>
+              <div class="vote-count">{{ candidate.votes }}</div>
+            </li>
+            {% empty %}
+            <li><p style="color: #999; padding: 12px 0;">No candidates found.</p></li>
+            {% endfor %}
+          </ul>
+        </div>
+
+        <div class="section">
+          <h2>Recent Fraud Alerts</h2>
+          <div class="fraud-logs">
+            {% if fraud_alerts %}
+            {% for log in fraud_alerts %}
+            {% if log.voter %}
+            <a href="{% url 'core:voter_detail' log.voter.id %}" class="fraud-log-item">
+            {% else %}
+            <div class="fraud-log-item">
+            {% endif %}
+              <strong>{{ log.reason }}</strong>
+              <span class="risk">Risk: {{ log.risk_score }}</span>
+              <br />
+              <span class="timestamp">
+                {{ log.timestamp|date:"Y-m-d H:i" }} | IP: {{ log.ip_address }}
+              </span>
+              {% if log.voter %}
+              <div style="margin-top: 8px; color: #333; font-size: 13px;">
+                Name: {{ log.voter.full_name|default:log.voter.user.username }}<br />
+                Aadhaar: {{ log.voter.aadhar_number|default:"N/A" }}<br />
+                Phone: {{ log.voter.phone_number|default:"N/A" }}
+              </div>
+              <div style="margin-top: 8px; font-size: 12px; color: #667085;">Click to view full voter details</div>
+              {% endif %}
+            {% if log.voter %}
+            </a>
+            {% else %}
+            </div>
+            {% endif %}
+            {% endfor %}
+            {% else %}
+            <div class="no-alerts">✓ No fraud alerts recorded</div>
+            {% endif %}
+          </div>
+        </div>
+      </div>
+    </div>
+  </body>
+</html>

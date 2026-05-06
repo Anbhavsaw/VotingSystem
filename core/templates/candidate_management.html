@@ -1,0 +1,596 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>VotingSystem - Candidate Management</title>
+    <style>
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+
+      body {
+        font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+        background: #f5f5f5;
+        color: #333;
+      }
+
+      .navbar {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        padding: 20px 0;
+        box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
+      }
+
+      .navbar-content {
+        max-width: 1200px;
+        margin: 0 auto;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 0 20px;
+      }
+
+      .navbar h1 {
+        font-size: 24px;
+      }
+
+      .navbar-right {
+        display: flex;
+        gap: 20px;
+        align-items: center;
+      }
+
+      .user-info {
+        font-size: 14px;
+      }
+
+      .logout-btn {
+        background: rgba(255, 255, 255, 0.2);
+        color: white;
+        border: none;
+        padding: 8px 16px;
+        border-radius: 5px;
+        cursor: pointer;
+        text-decoration: none;
+        transition: background 0.3s;
+      }
+
+      .logout-btn:hover {
+        background: rgba(255, 255, 255, 0.3);
+      }
+
+      .container {
+        max-width: 1200px;
+        margin: 20px auto;
+        padding: 0 20px;
+      }
+
+      .breadcrumb {
+        margin-bottom: 20px;
+      }
+
+      .breadcrumb a {
+        color: #667eea;
+        text-decoration: none;
+        margin-right: 10px;
+      }
+
+      .breadcrumb a:hover {
+        text-decoration: underline;
+      }
+
+      .section {
+        background: white;
+        padding: 20px;
+        border-radius: 8px;
+        box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+        margin-bottom: 20px;
+      }
+
+      .section h2 {
+        margin-bottom: 15px;
+        color: #333;
+        border-bottom: 2px solid #667eea;
+        padding-bottom: 10px;
+      }
+
+      .message-list {
+        list-style: none;
+        margin-bottom: 20px;
+      }
+
+      .message-list li {
+        padding: 12px 14px;
+        border-radius: 6px;
+        margin-bottom: 10px;
+        font-size: 14px;
+      }
+
+      .message-success {
+        background: #e8f7ee;
+        color: #1f7a45;
+        border-left: 4px solid #1f7a45;
+      }
+
+      .message-error {
+        background: #fdecec;
+        color: #b42318;
+        border-left: 4px solid #b42318;
+      }
+
+      .admin-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+        gap: 20px;
+        margin-bottom: 20px;
+      }
+
+      .admin-card {
+        background: white;
+        padding: 20px;
+        border-radius: 8px;
+        box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+      }
+
+      .admin-card h3 {
+        margin-bottom: 14px;
+        color: #333;
+      }
+
+      .admin-form {
+        display: grid;
+        gap: 12px;
+      }
+
+      .admin-form input {
+        width: 100%;
+        padding: 10px 12px;
+        border: 1px solid #d0d5dd;
+        border-radius: 6px;
+        font-size: 14px;
+      }
+
+      .admin-form button {
+        border: none;
+        background: #667eea;
+        color: white;
+        padding: 10px 14px;
+        border-radius: 6px;
+        cursor: pointer;
+        font-weight: 600;
+        transition: background 0.3s;
+      }
+
+      .admin-form button:hover {
+        background: #5568d3;
+      }
+
+      .admin-form button.delete {
+        background: #dc3545;
+      }
+
+      .admin-form button.delete:hover {
+        background: #c82333;
+      }
+
+      .admin-note {
+        font-size: 13px;
+        color: #667085;
+        margin-bottom: 12px;
+      }
+
+      .analysis-summary {
+        display: grid;
+        gap: 14px;
+        margin-top: 14px;
+      }
+
+      .analysis-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        background: #eef2ff;
+        color: #3730a3;
+        padding: 8px 12px;
+        border-radius: 999px;
+        font-size: 13px;
+        font-weight: 600;
+      }
+
+      .analysis-list {
+        list-style: none;
+        display: grid;
+        gap: 10px;
+        margin-top: 8px;
+      }
+
+      .analysis-item {
+        display: flex;
+        justify-content: space-between;
+        gap: 16px;
+        padding: 12px 14px;
+        border: 1px solid #e5e7eb;
+        border-radius: 8px;
+        background: #fafafa;
+      }
+
+      .analysis-item strong {
+        display: block;
+      }
+
+      .analysis-item span {
+        color: #667085;
+        font-size: 13px;
+      }
+
+      .candidates-list {
+        list-style: none;
+      }
+
+      .candidates-list li {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 12px 0;
+        border-bottom: 1px solid #eee;
+      }
+
+      .candidates-list li:last-child {
+        border-bottom: none;
+      }
+
+      .candidate-name {
+        font-weight: 600;
+      }
+
+      .candidate-party {
+        color: #999;
+        font-size: 14px;
+        margin-right: 20px;
+      }
+
+      .vote-count {
+        background: #667eea;
+        color: white;
+        padding: 5px 15px;
+        border-radius: 20px;
+        font-weight: bold;
+      }
+
+      .candidate-table {
+        width: 100%;
+        border-collapse: collapse;
+        margin-top: 10px;
+      }
+
+      .candidate-table th,
+      .candidate-table td {
+        border-bottom: 1px solid #e5e7eb;
+        padding: 10px 8px;
+        text-align: left;
+        vertical-align: top;
+      }
+
+      .candidate-table th {
+        color: #475467;
+        font-size: 13px;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+      }
+
+      .candidate-table input[type="text"] {
+        width: 100%;
+        padding: 9px 10px;
+        border: 1px solid #d0d5dd;
+        border-radius: 6px;
+      }
+
+      .table-actions {
+        display: flex;
+        gap: 10px;
+        flex-wrap: wrap;
+        align-items: center;
+        margin-bottom: 12px;
+      }
+
+      .action-link {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        border: none;
+        border-radius: 6px;
+        padding: 10px 14px;
+        cursor: pointer;
+        font-weight: 600;
+        text-decoration: none;
+      }
+
+      .action-link.delete {
+        background: #dc3545;
+        color: white;
+      }
+
+      .action-link.delete:hover {
+        background: #c82333;
+      }
+
+      .action-link.secondary {
+        background: #eef2ff;
+        color: #3730a3;
+      }
+
+      .action-link.secondary:hover {
+        background: #e0e7ff;
+      }
+
+      .tiny-note {
+        font-size: 12px;
+        color: #667085;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="navbar">
+      <div class="navbar-content">
+        <h1>Candidate Management</h1>
+        <div class="navbar-right">
+          <div class="user-info">
+            <strong>{{ user.first_name }} {{ user.last_name }}</strong><br />
+            <span style="font-size: 12px"
+              >{% if supervisor.role == 'administrator' %}Administrator{% else
+              %}Supervisor{% endif %}</span
+            >
+          </div>
+          <a href="{% url 'core:logout' %}" class="logout-btn">Logout</a>
+        </div>
+      </div>
+    </div>
+
+    <div class="container">
+      <div class="breadcrumb">
+        <a href="{% url back_target %}"
+          >{% if back_target == 'core:supervisor_home' %}← Back to Supervisor
+          Home{% else %}← Back to Dashboard{% endif %}</a
+        >
+      </div>
+
+      {% if messages %}
+      <ul class="message-list">
+        {% for message in messages %}
+        <li class="message-{{ message.tags }}">{{ message }}</li>
+        {% endfor %}
+      </ul>
+      {% endif %}
+
+      <div class="section">
+        <h2>Current Candidates</h2>
+        {% if is_area_scoped %}
+        <p class="admin-note">
+          Area scope active: <strong>{{ area_scope_label }}</strong>. You can
+          manage candidates only for your assigned area.
+        </p>
+        {% endif %}
+        <p class="admin-note">
+          Select one or more candidates to delete, or edit a row and press
+          Update Candidate.
+        </p>
+        <form method="post">
+          {% csrf_token %}
+          <input type="hidden" name="source" value="{{ source }}" />
+          <div class="table-actions">
+            <button
+              type="submit"
+              name="action"
+              value="delete_selected_candidates"
+              class="action-link delete"
+              onclick="return confirm('Delete all selected candidates?');"
+            >
+              Delete Selected
+            </button>
+            <span class="tiny-note"
+              >Use the checkboxes to remove one or more candidates at
+              once.</span
+            >
+          </div>
+          <table class="candidate-table">
+            <thead>
+              <tr>
+                <th><input type="checkbox" id="select-all-candidates" /></th>
+                <th>Name</th>
+                <th>Aadhaar</th>
+                <th>Region</th>
+                <th>Party</th>
+                <th>Votes</th>
+                <th>Action</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for candidate in candidates %}
+              <tr>
+                <td>
+                  <input
+                    type="checkbox"
+                    name="candidate_ids"
+                    value="{{ candidate.id }}"
+                  />
+                </td>
+                <td>
+                  <input
+                    type="text"
+                    name="name_{{ candidate.id }}"
+                    value="{{ candidate.name }}"
+                    required
+                  />
+                </td>
+                <td>
+                  <input
+                    type="text"
+                    name="aadhar_number_{{ candidate.id }}"
+                    value="{{ candidate.aadhar_number|default_if_none:'' }}"
+                    maxlength="12"
+                    required
+                  />
+                </td>
+                <td>
+                  {% if is_area_scoped %}
+                  <input
+                    type="text"
+                    name="region_{{ candidate.id }}"
+                    value="{{ area_scope_label }}"
+                    readonly
+                    required
+                  />
+                  {% else %}
+                  <input
+                    type="text"
+                    name="region_{{ candidate.id }}"
+                    value="{{ candidate.region }}"
+                    required
+                  />
+                  {% endif %}
+                </td>
+                <td>
+                  <input
+                    type="text"
+                    name="party_{{ candidate.id }}"
+                    value="{{ candidate.party }}"
+                    required
+                  />
+                </td>
+                <td>{{ candidate.votes }}</td>
+                <td>
+                  <button
+                    type="submit"
+                    name="update_candidate_id"
+                    value="{{ candidate.id }}"
+                    class="action-link secondary"
+                  >
+                    Update Candidate
+                  </button>
+                </td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </form>
+      </div>
+
+      <div class="admin-grid">
+        <div class="admin-card">
+          <h3>Add Candidate</h3>
+          <p class="admin-note">
+            Set the candidate's Aadhaar, region, and party here.
+          </p>
+          <form method="post" class="admin-form">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="create_candidate" />
+            <input type="hidden" name="source" value="{{ source }}" />
+            <input
+              type="text"
+              name="name"
+              placeholder="Candidate name"
+              required
+            />
+            <input
+              type="text"
+              name="aadhar_number"
+              placeholder="Aadhaar number"
+              maxlength="12"
+              required
+            />
+            <input
+              type="text"
+              name="region"
+              placeholder="Region"
+              list="region-options"
+              value="{% if is_area_scoped %}{{ area_scope_label }}{% endif %}"
+              {%
+              if
+              is_area_scoped
+              %}readonly{%
+              endif
+              %}
+              required
+            />
+            <input type="text" name="party" placeholder="Party" required />
+            <button type="submit">Save Candidate</button>
+          </form>
+        </div>
+
+        <div class="admin-card">
+          <h3>Region Winrate Analysis</h3>
+          <p class="admin-note">
+            Analyze the candidate winrate for a selected region.
+          </p>
+          <form method="get" class="admin-form">
+            <input type="hidden" name="source" value="{{ source }}" />
+            <input
+              type="text"
+              name="analysis_region"
+              placeholder="Enter region"
+              list="region-options"
+              value="{{ analysis_region }}"
+              required
+            />
+            <button type="submit">Run Analysis</button>
+          </form>
+        </div>
+      </div>
+
+      {% if analysis_region %}
+      <div class="section">
+        <h2>Winrate Analysis: {{ analysis_region }}</h2>
+        {% if region_candidates %}
+        <div class="analysis-summary">
+          <div class="analysis-pill">
+            Total votes in region: {{ region_total_votes }}
+          </div>
+          {% if region_leader %}
+          <div class="analysis-pill">
+            Leading candidate: {{ region_leader.name }}
+          </div>
+          {% endif %}
+          <ul class="analysis-list">
+            {% for candidate in region_candidates %}
+            <li class="analysis-item">
+              <div>
+                <strong>{{ candidate.name }}</strong>
+                <span>{{ candidate.party }}</span>
+              </div>
+              <div>
+                <strong>{{ candidate.winrate }}%</strong>
+                <span>{{ candidate.votes }} votes</span>
+              </div>
+            </li>
+            {% endfor %}
+          </ul>
+        </div>
+        {% else %}
+        <p style="color: #667085">No candidates found in this region.</p>
+        {% endif %}
+      </div>
+      {% endif %}
+
+      <datalist id="region-options">
+        {% for region in region_options %}
+        <option value="{{ region }}"></option>
+        {% endfor %}
+      </datalist>
+    </div>
+    <script>
+      const selectAll = document.getElementById("select-all-candidates");
+      if (selectAll) {
+        selectAll.addEventListener("change", function () {
+          document
+            .querySelectorAll('input[name="candidate_ids"]')
+            .forEach((checkbox) => {
+              checkbox.checked = selectAll.checked;
+            });
+        });
+      }
+    </script>
+  </body>
+</html>

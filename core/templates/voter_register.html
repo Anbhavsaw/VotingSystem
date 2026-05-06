@@ -1,0 +1,913 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>VotingSystem - Register Voters</title>
+    <style>
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+
+      body {
+        font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+        background: #f5f5f5;
+        color: #333;
+      }
+
+      .navbar {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        padding: 20px 0;
+        box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
+      }
+
+      .navbar-content {
+        max-width: 1200px;
+        margin: 0 auto;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 0 20px;
+      }
+
+      .navbar h1 {
+        font-size: 24px;
+      }
+
+      .navbar-right {
+        display: flex;
+        gap: 20px;
+        align-items: center;
+      }
+
+      .user-info {
+        font-size: 14px;
+      }
+
+      .logout-btn {
+        background: rgba(255, 255, 255, 0.2);
+        color: white;
+        border: none;
+        padding: 8px 16px;
+        border-radius: 5px;
+        cursor: pointer;
+        text-decoration: none;
+        transition: background 0.3s;
+      }
+
+      .logout-btn:hover {
+        background: rgba(255, 255, 255, 0.3);
+      }
+
+      .container {
+        max-width: 1200px;
+        margin: 30px auto;
+        padding: 0 20px;
+      }
+
+      .breadcrumb {
+        margin-bottom: 20px;
+      }
+
+      .breadcrumb a {
+        color: #667eea;
+        text-decoration: none;
+        cursor: pointer;
+      }
+
+      .breadcrumb a:hover {
+        text-decoration: underline;
+      }
+
+      .message-list {
+        list-style: none;
+        margin-bottom: 20px;
+      }
+
+      .message-list li {
+        padding: 12px 14px;
+        border-radius: 6px;
+        margin-bottom: 10px;
+        font-size: 14px;
+      }
+
+      .message-success {
+        background: #e8f7ee;
+        color: #1f7a45;
+        border-left: 4px solid #1f7a45;
+      }
+
+      .message-error {
+        background: #fdecec;
+        color: #b42318;
+        border-left: 4px solid #b42318;
+      }
+
+      .engine-warning {
+        background: #fff4e5;
+        color: #9a4d00;
+        border-left: 4px solid #ff9800;
+        padding: 12px 14px;
+        border-radius: 6px;
+        margin-bottom: 20px;
+        font-size: 14px;
+      }
+
+      .section {
+        background: white;
+        padding: 25px;
+        border-radius: 12px;
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+        margin-bottom: 25px;
+      }
+
+      .section h2 {
+        margin-bottom: 20px;
+        color: #333;
+        border-bottom: 2px solid #667eea;
+        padding-bottom: 12px;
+        font-size: 18px;
+      }
+
+      .stats-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+        gap: 25px;
+        margin-bottom: 35px;
+      }
+
+      .stat-card {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        padding: 25px;
+        border-radius: 12px;
+        color: white;
+        text-align: center;
+        box-shadow: 0 4px 15px rgba(102, 126, 234, 0.3);
+      }
+
+      .stat-card h3 {
+        font-size: 13px;
+        opacity: 0.9;
+        margin-bottom: 10px;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+      }
+
+      .stat-card .value {
+        font-size: 36px;
+        font-weight: bold;
+      }
+
+      .registration-form {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 30px;
+      }
+
+      .form-section {
+        display: flex;
+        flex-direction: column;
+      }
+
+      .form-section h3 {
+        margin-bottom: 15px;
+        color: #333;
+        font-size: 16px;
+      }
+
+      .form-group {
+        margin-bottom: 15px;
+      }
+
+      .form-group label {
+        display: block;
+        margin-bottom: 8px;
+        color: #333;
+        font-weight: 500;
+      }
+
+      .form-group input[type="text"],
+      .form-group input[type="tel"] {
+        width: 100%;
+        padding: 10px 12px;
+        border: 1px solid #ddd;
+        border-radius: 6px;
+        font-size: 14px;
+        transition: border 0.3s;
+      }
+
+      .form-group input[type="text"]:focus,
+      .form-group input[type="tel"]:focus {
+        outline: none;
+        border-color: #667eea;
+        box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+      }
+
+      #webcam {
+        width: 100%;
+        border-radius: 8px;
+        background: #000;
+        margin-bottom: 15px;
+      }
+
+      .camera-stage {
+        position: relative;
+        max-width: 400px;
+        margin: 0 auto 15px;
+      }
+
+      .camera-overlay {
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+        border-radius: 8px;
+        transition: opacity 180ms ease;
+      }
+
+      .camera-overlay.hidden {
+        opacity: 0;
+        pointer-events: none;
+      }
+
+      .focus-frame {
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        width: 58%;
+        height: 72%;
+        transform: translate(-50%, -50%);
+        border: 3px solid rgba(255, 255, 255, 0.92);
+        border-radius: 18px;
+        background: transparent;
+        box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.18);
+        transition:
+          border-color 180ms ease,
+          box-shadow 180ms ease,
+          transform 180ms ease;
+      }
+
+      .focus-frame.warn {
+        border-color: rgba(255, 152, 0, 0.96);
+        box-shadow: 0 0 0 2px rgba(255, 152, 0, 0.14);
+      }
+
+      .focus-frame.ready {
+        border-color: #22c55e;
+        box-shadow:
+          0 0 0 2px rgba(34, 197, 94, 0.16),
+          0 0 0 8px rgba(34, 197, 94, 0.08);
+        transform: translate(-50%, -50%) scale(1.01);
+      }
+
+      .focus-frame.error {
+        border-color: #ef4444;
+        box-shadow: 0 0 0 2px rgba(239, 68, 68, 0.14);
+      }
+
+      .focus-corner {
+        position: absolute;
+        width: 26px;
+        height: 26px;
+        border-color: #8bb0ff;
+        border-style: solid;
+      }
+
+      .corner-tl {
+        left: 8px;
+        top: 8px;
+        border-width: 3px 0 0 3px;
+        border-top-left-radius: 8px;
+      }
+
+      .corner-tr {
+        right: 8px;
+        top: 8px;
+        border-width: 3px 3px 0 0;
+        border-top-right-radius: 8px;
+      }
+
+      .corner-bl {
+        left: 8px;
+        bottom: 8px;
+        border-width: 0 0 3px 3px;
+        border-bottom-left-radius: 8px;
+      }
+
+      .corner-br {
+        right: 8px;
+        bottom: 8px;
+        border-width: 0 3px 3px 0;
+        border-bottom-right-radius: 8px;
+      }
+
+      .capture-state {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        margin: 10px 0 0;
+        font-size: 13px;
+        color: #667085;
+        min-height: 20px;
+      }
+
+      .capture-state .dot {
+        width: 10px;
+        height: 10px;
+        border-radius: 50%;
+        background: #f59e0b;
+        box-shadow: 0 0 0 4px rgba(245, 158, 11, 0.18);
+        flex: 0 0 auto;
+      }
+
+      .capture-state.ready {
+        color: #1f7a45;
+      }
+
+      .capture-state.ready .dot {
+        background: #1f7a45;
+        box-shadow: 0 0 0 4px rgba(31, 122, 69, 0.18);
+      }
+
+      .capture-state.warn {
+        color: #9a4d00;
+      }
+
+      .capture-state.warn .dot {
+        background: #ff9800;
+        box-shadow: 0 0 0 4px rgba(255, 152, 0, 0.18);
+      }
+
+      .capture-state.error {
+        color: #b42318;
+      }
+
+      .capture-state.error .dot {
+        background: #b42318;
+        box-shadow: 0 0 0 4px rgba(180, 35, 24, 0.18);
+      }
+
+      .button-group {
+        display: flex;
+        gap: 10px;
+        margin-top: 15px;
+      }
+
+      .btn {
+        padding: 10px 20px;
+        border: none;
+        border-radius: 6px;
+        cursor: pointer;
+        font-size: 14px;
+        font-weight: 500;
+        transition: all 0.3s;
+      }
+
+      .btn-primary {
+        background: #667eea;
+        color: white;
+        flex: 1;
+      }
+
+      .btn-primary:hover {
+        background: #5568d3;
+        transform: translateY(-2px);
+        box-shadow: 0 4px 12px rgba(102, 126, 234, 0.3);
+      }
+
+      .btn-manual {
+        background: #d946ef;
+        color: white;
+        flex: 1;
+      }
+
+      .btn-manual:hover {
+        background: #be36d6;
+      }
+
+      .btn-secondary {
+        background: #f0f0f0;
+        color: #333;
+        flex: 1;
+      }
+
+      .btn-secondary:hover {
+        background: #e0e0e0;
+      }
+
+      .btn:disabled {
+        opacity: 0.6;
+        cursor: not-allowed;
+      }
+
+      .preview-section {
+        margin-top: 15px;
+      }
+
+      .preview-section h4 {
+        margin-bottom: 10px;
+        font-size: 13px;
+        color: #666;
+        text-transform: uppercase;
+      }
+
+      #preview {
+        width: 100%;
+        border-radius: 8px;
+        display: none;
+        margin-bottom: 10px;
+      }
+
+      .voters-list {
+        list-style: none;
+      }
+
+      .voter-item {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 12px 0;
+        border-bottom: 1px solid #eee;
+      }
+
+      .voter-item:last-child {
+        border-bottom: none;
+      }
+
+      .voter-name {
+        font-weight: 600;
+        color: #333;
+      }
+
+      .voter-date {
+        color: #999;
+        font-size: 13px;
+      }
+
+      .voter-badge {
+        background: #e8f7ee;
+        color: #1f7a45;
+        padding: 4px 10px;
+        border-radius: 12px;
+        font-size: 12px;
+        font-weight: 500;
+      }
+
+      .no-voters {
+        color: #999;
+        text-align: center;
+        padding: 20px;
+      }
+
+      .loading {
+        display: none;
+        text-align: center;
+        padding: 10px;
+      }
+
+      .spinner {
+        border: 3px solid #f3f3f3;
+        border-top: 3px solid #667eea;
+        border-radius: 50%;
+        width: 30px;
+        height: 30px;
+        animation: spin 1s linear infinite;
+        margin: 0 auto;
+      }
+
+      @keyframes spin {
+        0% {
+          transform: rotate(0deg);
+        }
+        100% {
+          transform: rotate(360deg);
+        }
+      }
+
+      @media (max-width: 768px) {
+        .registration-form {
+          grid-template-columns: 1fr;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="navbar">
+      <div class="navbar-content">
+        <h1>Register Voters</h1>
+        <div class="navbar-right">
+          <div class="user-info">
+            <strong>{{ user.first_name }} {{ user.last_name }}</strong><br />
+            <span style="font-size: 12px">Supervisor</span>
+            <br />
+            <span style="font-size: 12px">Area: {{ assigned_area_label }}</span>
+          </div>
+          <a href="{% url 'core:logout' %}" class="logout-btn">Logout</a>
+        </div>
+      </div>
+    </div>
+
+    <div class="container">
+      <div class="breadcrumb">
+        <a href="{% url back_target %}"
+          >{% if back_target == 'core:supervisor_home' %}← Back to Supervisor
+          Home{% else %}← Back to Dashboard{% endif %}</a
+        >
+      </div>
+
+      {% if messages %}
+      <ul class="message-list">
+        {% for message in messages %}
+        <li class="message-{{ message.tags }}">{{ message }}</li>
+        {% endfor %}
+      </ul>
+      {% endif %} {% if not face_engine_ready %}
+      <div class="engine-warning">
+        Face engine is unavailable on this server. Registration will still work,
+        but face verification is marked pending until dependencies are
+        installed.
+      </div>
+      {% endif %}
+
+      <div class="stats-grid">
+        <div class="stat-card">
+          <h3>Total Registered Voters</h3>
+          <div class="value">{{ total_voters }}</div>
+        </div>
+      </div>
+
+      <div class="section">
+        <h2>Register New Voter</h2>
+
+        <div class="registration-form">
+          <div class="form-section">
+            <h3>Voter Information</h3>
+            <form id="registrationForm">
+              {% csrf_token %}
+              <div class="form-group">
+                <label for="full_name">Full Name*</label>
+                <input
+                  type="text"
+                  id="full_name"
+                  placeholder="Enter voter full name"
+                  required
+                />
+              </div>
+              <div class="form-group">
+                <label for="age">Age*</label>
+                <input
+                  type="text"
+                  id="age"
+                  placeholder="Enter voter age"
+                  required
+                />
+              </div>
+              <div class="form-group">
+                <label for="aadhar_number">Aadhaar Number*</label>
+                <input
+                  type="text"
+                  id="aadhar_number"
+                  placeholder="Enter 12-digit Aadhaar number"
+                  maxlength="12"
+                  required
+                />
+              </div>
+              <div class="form-group">
+                <label for="phone">Phone Number*</label>
+                <input
+                  type="tel"
+                  id="phone"
+                  placeholder="Enter voter phone number"
+                  required
+                />
+              </div>
+              <p style="color: #666; font-size: 13px; margin-bottom: 15px">
+                This phone number will be used to identify the voter in the
+                system.
+              </p>
+            </form>
+          </div>
+
+          <div class="form-section">
+            <h3>Face Capture</h3>
+            <div class="camera-stage">
+              <video
+                id="webcam"
+                autoplay
+                playsinline
+                style="
+                  transform: scaleX(-1);
+                  max-width: 400px;
+                  max-height: 350px;
+                  margin: 0 auto;
+                  display: block;
+                "
+              ></video>
+              <div class="camera-overlay" aria-hidden="true">
+                <div class="focus-frame"></div>
+                <div class="focus-corner corner-tl"></div>
+                <div class="focus-corner corner-tr"></div>
+                <div class="focus-corner corner-bl"></div>
+                <div class="focus-corner corner-br"></div>
+              </div>
+            </div>
+
+            <div id="autoCaptureStatus" class="capture-state warn">
+              <span class="dot"></span>
+              <span
+                >Auto capture will start once one clear face is centered in the
+                frame.</span
+              >
+            </div>
+
+            <div
+              id="captureHints"
+              style="
+                margin-top: 8px;
+                font-size: 13px;
+                color: #667085;
+                line-height: 1.5;
+              "
+            >
+              <div>Keep your face inside the box.</div>
+              <div>
+                Avoid motion, shadows, and multiple people in the frame.
+              </div>
+            </div>
+
+            <div class="preview-section">
+              <h4>Captured Image</h4>
+              <img id="preview" alt="Captured face" />
+            </div>
+
+            <div class="button-group">
+              <button
+                type="button"
+                class="btn btn-manual"
+                id="manualCaptureBtn"
+              >
+                Capture
+              </button>
+              <button type="button" class="btn btn-secondary" id="resetBtn">
+                Reset
+              </button>
+              <button type="button" class="btn btn-primary" id="submitBtn">
+                Register Voter
+              </button>
+            </div>
+
+            <div class="loading" id="loading">
+              <div class="spinner"></div>
+              <p>Registering voter...</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="section">
+        <h2>Registered Voters</h2>
+        {% if voters %}
+        <ul class="voters-list">
+          {% for voter in voters %}
+          <li class="voter-item">
+            <div>
+              <div class="voter-name">
+                {{ voter.full_name|default:voter.phone_number }}
+              </div>
+              <div class="voter-date">
+                Age: {{ voter.age }} | Aadhaar: {{ voter.aadhar_number }} |
+                Phone: {{ voter.phone_number }}
+              </div>
+              <div class="voter-date">
+                Registered: {{ voter.user.date_joined|date:"M d, Y H:i" }}
+              </div>
+            </div>
+            {% if voter.is_face_verified %}
+            <div class="voter-badge">✓ Face Verified</div>
+            {% else %}
+            <div
+              class="voter-badge"
+              style="background: #fff4e5; color: #9a4d00"
+            >
+              Pending Face Verification
+            </div>
+            {% endif %}
+          </li>
+          {% endfor %}
+        </ul>
+        {% else %}
+        <div class="no-voters">No voters registered yet.</div>
+        {% endif %}
+      </div>
+    </div>
+
+    <script>
+      const faceEngineReady = {{ face_engine_ready|yesno:"true,false" }};
+      let video = document.getElementById("webcam");
+      let canvas = document.createElement("canvas");
+      let captureBtn = document.getElementById("manualCaptureBtn");
+      let resetBtn = document.getElementById("resetBtn");
+      let submitBtn = document.getElementById("submitBtn");
+      let manualCaptureBtn = document.getElementById("manualCaptureBtn");
+      let previewImg = document.getElementById("preview");
+      let fullNameInput = document.getElementById("full_name");
+      let ageInput = document.getElementById("age");
+      let aadharInput = document.getElementById("aadhar_number");
+      let phoneInput = document.getElementById("phone");
+      let loading = document.getElementById("loading");
+      let autoCaptureStatus = document.getElementById("autoCaptureStatus");
+      let captureHints = document.getElementById("captureHints");
+      let capturedImageData = null;
+
+      if (!faceEngineReady) {
+        autoCaptureStatus.className = "capture-state error";
+        autoCaptureStatus.querySelector("span:last-child").textContent = "Face engine is unavailable on this server. Manual capture is required.";
+        captureHints.innerHTML = "<div>Face detection is disabled on this server.</div><div>Click 'Capture' to capture an image for registration.</div>";
+      }
+
+      if (captureBtn) {
+        captureBtn.style.display = "inline-block";
+      }
+
+      async function initFaceApi() {
+        if (!window.faceapi) {
+          return false;
+        }
+
+        if (!faceApiLoadPromise) {
+          faceApiLoadPromise = Promise.all([
+            faceapi.nets.tinyFaceDetector.loadFromUri(FACE_API_MODEL_URL),
+          ]);
+        }
+
+        try {
+          await faceApiLoadPromise;
+          faceApiReady = true;
+          return true;
+        } catch (err) {
+          faceApiReady = false;
+          return false;
+        }
+      }
+
+      async function initFaceDetector() {
+        const faceApiAvailable = await initFaceApi();
+
+        if (faceApiAvailable) {
+          detectionMode = "faceapi";
+          updateState("warn", "Automatic capture is ready. Hold your face inside the frame.");
+          captureHints.innerHTML = "<div>The system will capture automatically when your face is centered.</div><div>Keep still until the status turns green.</div>";
+          return;
+        }
+
+        if (!("FaceDetector" in window)) {
+          autoCaptureStatus.className = "capture-state error";
+          autoCaptureStatus.querySelector("span:last-child").textContent = "Auto capture is not supported in this browser.";
+          captureHints.innerHTML = "<div>Use a Chromium-based browser with FaceDetector support or allow face-api.js models to load.</div><div>The frame box will still guide positioning.</div>";
+          if (manualCaptureBtn) {
+            manualCaptureBtn.style.display = "inline-block";
+          }
+          return;
+        }
+
+        try {
+          detectionMode = "facedetector";
+          faceDetector = new FaceDetector({ fastMode: true, maxDetectedFaces: 1 });
+          updateState("warn", "Automatic capture is ready. Hold your face inside the frame.");
+          captureHints.innerHTML = "<div>The system will capture automatically when your face is centered.</div><div>Keep still until the status turns green.</div>";
+        } catch (err) {
+          faceDetector = null;
+          autoCaptureStatus.className = "capture-state error";
+          autoCaptureStatus.querySelector("span:last-child").textContent = "Auto capture could not be initialized.";
+          captureHints.innerHTML = "<div>Restart the camera or refresh the page.</div><div>If the problem remains, check browser permissions.</div>";
+        }
+      }
+
+      // Initialize webcam
+      async function initWebcam() {
+        try {
+          const stream = await navigator.mediaDevices.getUserMedia({
+            video: { facingMode: "user" },
+          });
+          video.srcObject = stream;
+          video.onloadedmetadata = function () {
+            video.play();
+          };
+        } catch (err) {
+          alert("Unable to access webcam: " + err);
+        }
+      }
+
+      function captureCurrentFrame() {
+        canvas.width = video.videoWidth;
+        canvas.height = video.videoHeight;
+        const ctx = canvas.getContext("2d");
+        ctx.save();
+        ctx.scale(-1, 1);
+        ctx.drawImage(video, -canvas.width, 0);
+        ctx.restore();
+
+        capturedImageData = canvas.toDataURL("image/png");
+        previewImg.src = capturedImageData;
+        previewImg.style.display = "block";
+
+        autoCaptureStatus.className = "capture-state ready";
+        autoCaptureStatus.querySelector("span:last-child").textContent = "Image captured. You can now submit the voter registration.";
+        captureHints.innerHTML = "<div>Image captured successfully.</div><div>Click 'Register Voter' to complete registration.</div>";
+      }
+
+      // Manual capture button handler
+      if (captureBtn) {
+        captureBtn.addEventListener("click", function () {
+          captureCurrentFrame();
+        });
+      }
+
+      // Reset form
+      resetBtn.addEventListener("click", function () {
+        capturedImageData = null;
+        previewImg.style.display = "none";
+        fullNameInput.value = "";
+        ageInput.value = "";
+        aadharInput.value = "";
+        phoneInput.value = "";
+        autoCaptureStatus.className = "capture-state warn";
+        autoCaptureStatus.querySelector("span:last-child").textContent = "Ready to capture. Click 'Capture' button to capture your face.";
+        captureHints.innerHTML = "<div>Keep your face inside the box.</div><div>Click 'Capture' to take a photo.</div>";
+      });
+
+      // Submit registration
+      submitBtn.addEventListener("click", async function () {
+        let fullName = fullNameInput.value.trim();
+        let age = ageInput.value.trim();
+        let aadharNumber = aadharInput.value.trim();
+        let phone = phoneInput.value.trim();
+
+        const normalizedAadhar = aadharNumber.replace(/\D/g, "");
+
+        if (!fullName || !age || !aadharNumber || !phone) {
+          alert("Please enter name, age, Aadhaar number, and phone number");
+          return;
+        }
+
+        if (!/^\d+$/.test(age) || Number(age) < 18) {
+          alert("Age must be a number and at least 18");
+          return;
+        }
+
+        if (normalizedAadhar.length !== 12) {
+          alert("Aadhaar number must be exactly 12 digits");
+          return;
+        }
+
+        if (faceEngineReady && !capturedImageData) {
+          alert("Please capture a face image");
+          return;
+        }
+
+        loading.style.display = "block";
+        submitBtn.disabled = true;
+
+        try {
+          // Get CSRF token
+          const csrfToken = document.querySelector("[name=csrfmiddlewaretoken]")?.value || "";
+
+          const response = await fetch("{% url 'core:voter_register' %}", {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              "X-CSRFToken": csrfToken,
+            },
+            body: JSON.stringify({
+              action: "capture_face",
+              full_name: fullName,
+              age: age,
+              aadhar_number: normalizedAadhar,
+              phone: phone,
+              image: capturedImageData,
+            }),
+          });
+
+          const data = await response.json();
+
+          if (data.status === "success") {
+            alert("Voter registered successfully!");
+            location.reload();
+          } else {
+            alert("Error: " + data.message);
+          }
+        } catch (err) {
+          alert("Registration failed: " + err);
+        } finally {
+          loading.style.display = "none";
+          submitBtn.disabled = false;
+        }
+      });
+
+      // Start webcam on page load
+      initWebcam();
+    </script>
+  </body>
+</html>

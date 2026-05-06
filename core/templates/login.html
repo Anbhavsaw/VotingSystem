@@ -1,0 +1,239 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>VotingSystem - Login</title>
+    <style>
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+
+      body {
+        font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        min-height: 100vh;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+      }
+
+      .login-container {
+        background: white;
+        padding: 40px;
+        border-radius: 10px;
+        box-shadow: 0 10px 25px rgba(0, 0, 0, 0.2);
+        width: 100%;
+        max-width: 450px;
+      }
+
+      .login-header {
+        text-align: center;
+        margin-bottom: 30px;
+      }
+
+      .login-header h1 {
+        color: #333;
+        margin-bottom: 10px;
+        font-size: 28px;
+      }
+
+      .login-header p {
+        color: #666;
+        font-size: 14px;
+      }
+
+      .login-tabs {
+        display: flex;
+        gap: 10px;
+        margin-bottom: 30px;
+        border-bottom: 2px solid #f0f0f0;
+      }
+
+      .login-tab {
+        flex: 1;
+        padding: 12px;
+        text-align: center;
+        cursor: pointer;
+        border: none;
+        background: white;
+        font-size: 14px;
+        font-weight: 600;
+        color: #999;
+        border-bottom: 3px solid transparent;
+        transition: all 0.3s;
+      }
+
+      .login-tab:hover {
+        color: #667eea;
+      }
+
+      .login-tab.active {
+        color: #667eea;
+        border-bottom-color: #667eea;
+      }
+
+      .form-group {
+        margin-bottom: 20px;
+      }
+
+      label {
+        display: block;
+        margin-bottom: 8px;
+        color: #333;
+        font-weight: 500;
+      }
+
+      input[type="text"],
+      input[type="password"] {
+        width: 100%;
+        padding: 12px;
+        border: 1px solid #ddd;
+        border-radius: 5px;
+        font-size: 14px;
+        transition: border-color 0.3s;
+      }
+
+      input[type="text"]:focus,
+      input[type="password"]:focus {
+        outline: none;
+        border-color: #667eea;
+        box-shadow: 0 0 5px rgba(102, 126, 234, 0.1);
+      }
+
+      .login-form {
+        display: none;
+      }
+
+      .login-form.active {
+        display: block;
+      }
+
+      .login-btn {
+        width: 100%;
+        padding: 12px;
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        border: none;
+        border-radius: 5px;
+        font-size: 16px;
+        font-weight: 600;
+        cursor: pointer;
+        transition: transform 0.2s;
+      }
+
+      .login-btn:hover {
+        transform: translateY(-2px);
+      }
+
+      .error-message {
+        background: #fee;
+        color: #c33;
+        padding: 12px;
+        border-radius: 5px;
+        margin-bottom: 20px;
+        border-left: 4px solid #c33;
+      }
+
+      .info-message {
+        background: #eef;
+        color: #33c;
+        padding: 12px;
+        border-radius: 5px;
+        margin-bottom: 20px;
+        border-left: 4px solid #33c;
+        font-size: 13px;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="login-container">
+      <div class="login-header">
+        <h1>VotingSystem</h1>
+        <p>Supervisor & Administrator Portal</p>
+      </div>
+
+      {% if error %}
+      <div class="error-message">{{ error }}</div>
+      {% endif %}
+
+      <div class="login-tabs">
+        <button class="login-tab active" onclick="switchTab('admin', event)">
+          👨‍💼 Administrator
+        </button>
+        <button class="login-tab" onclick="switchTab('supervisor', event)">
+          👤 Supervisor
+        </button>
+      </div>
+
+      <!-- Administrator Login -->
+      <div id="admin-form" class="login-form active">
+        <div class="info-message">
+          ℹ️ For system administration and management only.
+        </div>
+        <form method="POST">
+          {% csrf_token %}
+          <input type="hidden" name="user_type" value="administrator" />
+          <div class="form-group">
+            <label for="admin-username">Username</label>
+            <input type="text" id="admin-username" name="username" required />
+          </div>
+
+          <div class="form-group">
+            <label for="admin-password">Password</label>
+            <input type="password" id="admin-password" name="password" required />
+          </div>
+
+          <button type="submit" class="login-btn">Admin Login</button>
+        </form>
+      </div>
+
+      <!-- Supervisor Login -->
+      <div id="supervisor-form" class="login-form">
+        <div class="info-message">
+          ℹ️ Supervisors operate the voting system and manage the voting floor.
+        </div>
+        <form method="POST">
+          {% csrf_token %}
+          <input type="hidden" name="user_type" value="supervisor" />
+          <div class="form-group">
+            <label for="supervisor-username">Supervisor ID</label>
+            <input type="text" id="supervisor-username" name="username" required />
+          </div>
+
+          <div class="form-group">
+            <label for="supervisor-password">Password</label>
+            <input type="password" id="supervisor-password" name="password" required />
+          </div>
+
+          <button type="submit" class="login-btn">Supervisor Login</button>
+        </form>
+      </div>
+    </div>
+
+    <script>
+      function switchTab(tab, event) {
+        event.preventDefault();
+
+        // Update tab buttons
+        document.querySelectorAll('.login-tab').forEach(btn => {
+          btn.classList.remove('active');
+        });
+        event.target.classList.add('active');
+
+        // Update forms
+        document.querySelectorAll('.login-form').forEach(form => {
+          form.classList.remove('active');
+        });
+        document.getElementById(tab + '-form').classList.add('active');
+
+        // Clear inputs
+        document.querySelectorAll('input[type="text"], input[type="password"]').forEach(input => {
+          input.value = '';
+        });
+      }
+    </script>
+  </body>
+</html>

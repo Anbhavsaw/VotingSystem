@@ -1,0 +1,411 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>VotingSystem - Edit Voter</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+        background: #f5f5f5;
+        color: #333;
+      }
+      .navbar {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        padding: 20px 0;
+      }
+      .navbar-content,
+      .container {
+        max-width: 1100px;
+        margin: 0 auto;
+        padding: 0 20px;
+      }
+      .navbar-content {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 16px;
+      }
+      .logout-btn,
+      .back-btn {
+        background: #667eea;
+        color: white;
+        border: 0;
+        border-radius: 8px;
+        padding: 10px 14px;
+        text-decoration: none;
+        font-weight: 600;
+      }
+      .section {
+        background: white;
+        border-radius: 12px;
+        padding: 20px;
+        margin: 20px 0;
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+      }
+      .section h2 {
+        margin: 0 0 14px;
+        border-bottom: 2px solid #667eea;
+        padding-bottom: 10px;
+      }
+      .message-list {
+        list-style: none;
+        margin: 20px 0;
+        padding: 0;
+      }
+      .message-list li {
+        padding: 12px 14px;
+        border-radius: 6px;
+        margin-bottom: 10px;
+      }
+      .message-success {
+        background: #e8f7ee;
+        color: #1f7a45;
+        border-left: 4px solid #1f7a45;
+      }
+      .message-error {
+        background: #fdecec;
+        color: #b42318;
+        border-left: 4px solid #b42318;
+      }
+      .grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+        gap: 16px;
+      }
+      .form-group {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+      }
+      label {
+        font-weight: 600;
+      }
+      input[type="text"],
+      input[type="number"] {
+        width: 100%;
+        padding: 12px 14px;
+        border: 1px solid #d0d5dd;
+        border-radius: 8px;
+      }
+      .checks {
+        display: flex;
+        gap: 16px;
+        flex-wrap: wrap;
+      }
+      .actions {
+        display: flex;
+        gap: 12px;
+        flex-wrap: wrap;
+        margin-top: 18px;
+      }
+      .btn-primary,
+      .btn-danger {
+        border: 0;
+        border-radius: 8px;
+        padding: 12px 16px;
+        font-weight: 700;
+        cursor: pointer;
+      }
+      .btn-primary {
+        background: #667eea;
+        color: white;
+      }
+      .btn-danger {
+        background: #b42318;
+        color: white;
+      }
+      .muted {
+        color: #667085;
+        font-size: 13px;
+      }
+      .face-panel {
+        display: grid;
+        grid-template-columns: 1fr;
+        gap: 12px;
+        margin-top: 22px;
+        padding-top: 18px;
+        border-top: 1px solid #e5e7eb;
+      }
+      .face-video {
+        width: 100%;
+        max-width: 360px;
+        border-radius: 10px;
+        background: #000;
+        transform: scaleX(-1);
+      }
+      .preview {
+        width: 100%;
+        max-width: 360px;
+        border-radius: 10px;
+        display: none;
+      }
+      .warning {
+        background: #fff4e5;
+        color: #9a4d00;
+        border-left: 4px solid #ff9800;
+        padding: 10px 12px;
+        border-radius: 6px;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="navbar">
+      <div class="navbar-content">
+        <h1>Edit Voter</h1>
+        <div
+          style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap"
+        >
+          <a href="{% url 'core:voter_detail' voter.id %}" class="back-btn"
+            >Back to Details</a
+          >
+          <a href="{% url 'core:logout' %}" class="logout-btn">Logout</a>
+        </div>
+      </div>
+    </div>
+
+    <div class="container">
+      {% if messages %}
+      <ul class="message-list">
+        {% for message in messages %}
+        <li class="message-{{ message.tags }}">{{ message }}</li>
+        {% endfor %}
+      </ul>
+      {% endif %} {% if not face_engine_ready %}
+      <div class="warning" style="margin-top: 20px">
+        Face engine is unavailable, so face reenrollment is disabled until
+        OpenCV is ready.
+      </div>
+      {% endif %}
+
+      <div class="section">
+        <h2>Update Voter Record</h2>
+        <p class="muted">
+          Editing this record updates the voter profile used by registration,
+          verification, and voting.
+        </p>
+
+        <form method="post" id="edit-form">
+          {% csrf_token %}
+          <div class="grid">
+            <div class="form-group">
+              <label for="full_name">Full Name</label>
+              <input
+                type="text"
+                id="full_name"
+                name="full_name"
+                value="{{ voter.full_name }}"
+                required
+              />
+            </div>
+            <div class="form-group">
+              <label for="age">Age</label>
+              <input
+                type="number"
+                id="age"
+                name="age"
+                value="{{ voter.age }}"
+                min="18"
+                required
+              />
+            </div>
+            <div class="form-group">
+              <label for="aadhar_number">Aadhaar Number</label>
+              <input
+                type="text"
+                id="aadhar_number"
+                name="aadhar_number"
+                value="{{ voter.aadhar_number }}"
+                maxlength="12"
+                required
+              />
+            </div>
+            <div class="form-group">
+              <label for="phone_number">Phone Number</label>
+              <input
+                type="text"
+                id="phone_number"
+                name="phone_number"
+                value="{{ voter.phone_number }}"
+                required
+              />
+            </div>
+          </div>
+
+          <div class="checks" style="margin-top: 18px">
+            <label
+              ><input
+                type="checkbox"
+                name="is_face_verified"
+                {%
+                if
+                voter.is_face_verified
+                %}checked{%
+                endif
+                %}
+              />
+              Face Verified</label
+            >
+            <label
+              ><input
+                type="checkbox"
+                name="has_voted"
+                {%
+                if
+                voter.has_voted
+                %}checked{%
+                endif
+                %}
+              />
+              Has Voted</label
+            >
+          </div>
+
+          <div class="face-panel">
+            <div>
+              <h3 style="margin: 0 0 8px">Face Re-enrollment</h3>
+              <p class="muted" style="margin: 0 0 12px">
+                Capture a new face image to replace the stored face template. If
+                you do not capture a new image, the existing face stays
+                unchanged.
+              </p>
+            </div>
+
+            <video id="webcam" class="face-video" autoplay playsinline></video>
+            <canvas id="canvas" style="display: none"></canvas>
+            <img id="preview" class="preview" alt="Captured face preview" />
+
+            <input type="hidden" name="face_image" id="face_image" />
+
+            <div class="actions" style="margin-top: 0">
+              <button
+                type="button"
+                class="btn-primary"
+                id="captureBtn"
+                {%
+                if
+                not
+                face_engine_ready
+                %}disabled{%
+                endif
+                %}
+              >
+                Capture New Face
+              </button>
+              <button
+                type="button"
+                class="btn-primary"
+                id="clearBtn"
+                style="background: #475467"
+                {%
+                if
+                not
+                face_engine_ready
+                %}disabled{%
+                endif
+                %}
+              >
+                Clear Capture
+              </button>
+            </div>
+          </div>
+
+          <div class="actions">
+            <button type="submit" class="btn-primary">Save Changes</button>
+            <a
+              href="{% url 'core:voter_detail' voter.id %}"
+              class="btn-primary"
+              style="
+                background: #475467;
+                text-decoration: none;
+                display: inline-flex;
+                align-items: center;
+              "
+              >Cancel</a
+            >
+          </div>
+        </form>
+
+        <div
+          class="actions"
+          style="
+            margin-top: 24px;
+            padding-top: 18px;
+            border-top: 1px solid #e5e7eb;
+          "
+        >
+          <form
+            method="post"
+            action="{% url 'core:voter_delete' voter.id %}"
+            onsubmit="return confirm('Delete this voter permanently?');"
+            style="margin: 0"
+          >
+            {% csrf_token %}
+            <input
+              type="hidden"
+              name="next"
+              value="{% url 'core:voter_management' %}"
+            />
+            <button type="submit" class="btn-danger">Delete Voter</button>
+          </form>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      const faceEngineReady = {{ face_engine_ready|yesno:"true,false" }};
+      const video = document.getElementById('webcam');
+      const canvas = document.getElementById('canvas');
+      const captureBtn = document.getElementById('captureBtn');
+      const clearBtn = document.getElementById('clearBtn');
+      const preview = document.getElementById('preview');
+      const faceImageInput = document.getElementById('face_image');
+
+      async function initWebcam() {
+        if (!faceEngineReady) {
+          return;
+        }
+
+        try {
+          const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user' } });
+          video.srcObject = stream;
+          video.onloadedmetadata = function () {
+            video.play();
+          };
+        } catch (err) {
+          alert('Unable to access webcam: ' + err);
+        }
+      }
+
+      captureBtn?.addEventListener('click', function () {
+        if (!faceEngineReady) {
+          return;
+        }
+
+        canvas.width = video.videoWidth || 640;
+        canvas.height = video.videoHeight || 480;
+        const ctx = canvas.getContext('2d');
+        ctx.scale(-1, 1);
+        ctx.drawImage(video, -canvas.width, 0);
+
+        const captured = canvas.toDataURL('image/png');
+        faceImageInput.value = captured;
+        preview.src = captured;
+        preview.style.display = 'block';
+      });
+
+      clearBtn?.addEventListener('click', function () {
+        faceImageInput.value = '';
+        preview.src = '';
+        preview.style.display = 'none';
+      });
+
+      initWebcam();
+    </script>
+  </body>
+</html>

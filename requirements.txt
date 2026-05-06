@@ -1,0 +1,5 @@
+django>=5.0,<7.0
+opencv-python
+# face-recognition
+numpy
+# scikit-learn
