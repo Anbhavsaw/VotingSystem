@@ -109,13 +109,9 @@
           type="submit"
           class="secondary"
           id="resend-btn"
-          {%
-          if
-          resend_available_in
-          and
-          resend_available_in
+          {% if resend_available_in and resend_available_in > 0 %}disabled{% endif %}
         >
-          0 %}disabled{% endif %}> Resend OTP
+          Resend OTP
         </button>
       </form>
       <div class="small" id="resend-status">
